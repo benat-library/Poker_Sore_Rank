@@ -359,11 +359,11 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     }
   }
 
-  // 管理者が手で渡した称号（チケット。ロイヤルフラッシュは金、特別賞は灰色の紙）
+  // 管理者が手で渡した称号（チケット。ロイヤルフラッシュは黒い紙に金の箔押しとトランプの扇、特別賞は灰色の紙）
   for (const m of input.manual) {
     const [y, mo] = m.on.split('-')
     const royal = m.kind === 'royal'
-    add(m.player_key, { key: `manual:${m.id}`, label: royal ? 'ロイヤルフラッシュ' : m.label, family: 'ticket', look: royal ? 'gold' : 'gray', icon: royal ? 'crown' : 'star', ym: [y, mo], cond: royal ? 'ロイヤルフラッシュを出した（運営が記録）' : '運営からの特別賞', weight: 86, on: m.on })
+    add(m.player_key, { key: `manual:${m.id}`, label: royal ? 'ロイヤルフラッシュ' : m.label, family: 'ticket', look: royal ? 'royal' : 'gray', icon: royal ? 'crown' : 'star', ym: [y, mo], cond: royal ? 'ロイヤルフラッシュを出した（運営が記録）' : '運営からの特別賞', weight: 86, on: m.on })
   }
 
   // 夜ふかし

@@ -140,7 +140,7 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
       {/* 名前の上に称号、背景にネームプレート */}
       <div class={`me-nameplate ${plateClass(data.titles.plate)}${data.titles.plate ? ' tt-np-cut' : ''}`}>
         {data.titles.shown && (
-          <div class="me-title">
+          <div class="me-title tt-small">
             <TitleSlot title={data.titles.shown} />
           </div>
         )}

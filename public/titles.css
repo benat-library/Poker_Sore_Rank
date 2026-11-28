@@ -119,6 +119,19 @@
 .tt-rt-gold { --paper: #ecd28a; --ink: #4a2a00; }
 .tt-rt-pink { --paper: #f4d8cf; --ink: #1f1a17; }
 .tt-rt-gray { --paper: #e4e1da; --ink: #2a2a2a; }
+/* ロイヤルフラッシュ：黒い紙に金の箔押し。本体の右に 10・J・Q・K・A のトランプの扇 */
+.tt-rt-royal { --paper: #17121c; --ink: #e8c45a; }
+.tt-rt-royal .tt-rt-in { background: repeating-linear-gradient(135deg, rgba(232,196,90,.06) 0 2px, transparent 2px 7px), radial-gradient(ellipse at 70% 50%, #2a1f2e, #120d16); }
+.tt-rt-royal .tt-rt-stub { border-right-color: rgba(232,196,90,.7); }
+.tt-rt-royal .tt-rt-main { gap: calc(var(--h) * .18); padding-right: calc(var(--h) * .45); }
+.tt-rt-royal .tt-rt-main::before { border-color: #e8c45a; opacity: .8; }
+.tt-rt-royal .tt-rt-main::after { content: ""; position: absolute; inset: 8px 12px 8px 8px; border: .5px solid #e8c45a; opacity: .45; pointer-events: none; }
+.tt-rt-royal .tt-rt-txt { --tfill: linear-gradient(180deg, #fff3c4, #f0c450 55%, #b8820a); --outline: rgba(0,0,0,.6); --drop: 1px; }
+.tt-rt-fan { position: relative; flex-shrink: 0; width: calc(var(--h) * 1.35); height: calc(var(--h) * .72); margin-top: calc(var(--h) * .06); }
+.tt-rt-fan i { position: absolute; left: 50%; bottom: 0; width: calc(var(--h) * .34); height: calc(var(--h) * .5); margin-left: calc(var(--h) * -.17); border-radius: 3px; box-sizing: border-box; padding: 1px 0 0 2px;
+  background: #fbf6e8; border: 1px solid #e8c45a; transform-origin: 50% 130%; font: normal 700 calc(var(--h) * .17)/1 "Cinzel", Georgia, serif; color: #c4001a; }
+.tt-rt-fan i:nth-child(1) { transform: rotate(-30deg); } .tt-rt-fan i:nth-child(2) { transform: rotate(-15deg); }
+.tt-rt-fan i:nth-child(4) { transform: rotate(15deg); } .tt-rt-fan i:nth-child(5) { transform: rotate(30deg); }
 .tt-rt-mint { --paper: #dcebd6; --ink: #1f5a37; --rot: 1.5deg; }
 
 /* ========== ドット絵（ネタ枠） ========== */

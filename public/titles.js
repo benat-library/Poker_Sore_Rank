@@ -32,7 +32,7 @@
       case 'prism': return ['Murecho'];
       case 'wappen': return ['Yusei Magic'];
       case 'neon': return ['Zen Maru Gothic'];
-      case 'ticket': return ['New Tegomin'];
+      case 'ticket': return t.look === 'royal' ? ['New Tegomin', 'Cinzel'] : ['New Tegomin'];
       case 'dot': return ['DotGothic16'];
       case 'sash': return ['Shippori Mincho'];
       default: return [];
@@ -128,7 +128,10 @@
         return `<span class="tt-sa tt-sa-${look}"><span class="tt-sa-in"><span class="tt-sa-med">${icon(t.icon)}</span><span class="tt-c tt-t tt-sa-txt" data-t="${L}">${L}</span></span></span>`;
       case 'ticket': {
         const [y, m] = t.ym || ['', ''];
-        return `<span class="tt-rt tt-rt-${look}"><span class="tt-rt-in"><span class="tt-rt-stub"><span class="tt-c tt-rt-y">${esc(y)}</span><span class="tt-c tt-rt-m">${esc(m)}</span></span><span class="tt-rt-main"><span class="tt-c tt-rt-txt">${L}</span></span></span></span>`;
+        // ロイヤルフラッシュ：金の箔押しの文字と、10・J・Q・K・A のトランプの扇
+        const royal = look === 'royal';
+        const text = royal ? `<span class="tt-c tt-t tt-rt-txt" data-t="${L}">${L}</span><span class="tt-rt-fan" aria-hidden="true"><i>10</i><i>J</i><i>Q</i><i>K</i><i>A</i></span>` : `<span class="tt-c tt-rt-txt">${L}</span>`;
+        return `<span class="tt-rt tt-rt-${look}"><span class="tt-rt-in"><span class="tt-rt-stub"><span class="tt-c tt-rt-y">${esc(y)}</span><span class="tt-c tt-rt-m">${esc(m)}</span></span><span class="tt-rt-main">${text}</span></span></span>`;
       }
       case 'dot':
         return `<span class="tt-rp tt-rp-${look}"><span class="tt-rp-w"><span class="tt-rp-b"><span class="tt-rp-ico">${pixelSvg(t.icon)}</span><span class="tt-c tt-rp-txt">${L}</span></span></span></span>`;
@@ -144,7 +147,7 @@
     let text = '';
     for (const t of titles) {
       fontsOf(t).forEach((f) => families.add(f));
-      text += `${t.label}${t.seal || ''}${t.sub || ''}${(t.ym || []).join('')}`;
+      text += `${t.label}${t.seal || ''}${t.sub || ''}${(t.ym || []).join('')}${t.look === 'royal' ? '10JQKA' : ''}`;
     }
     if (families.size === 0) return;
     const chars = [...new Set([...text])].sort().join('');
