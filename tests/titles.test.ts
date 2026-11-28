@@ -79,20 +79,30 @@ test('安定株は5回、不沈艦は10回続けてプラス。0 はプラスに
   assert.ok(!keys(b, 'a').includes('unsinkable'))
 })
 
-test('通算 Score：+1000 で成金、+3000 で大富豪。合計が戻ったら外れる', () => {
+test('通算 Score：+1000 で成金、+3000 で大富豪。一度届いたら、合計が戻っても残る', () => {
   const [d1, d2] = dates(2)
   assert.deepEqual(keys(computeTitles(input({ days: [day('a', d1, 999)] })), 'a').filter((k) => k === 'rich'), [])
   assert.ok(keys(computeTitles(input({ days: [day('a', d1, 1000)] })), 'a').includes('rich'))
   const both = keys(computeTitles(input({ days: [day('a', d1, 3000)] })), 'a')
   assert.ok(both.includes('rich') && both.includes('tycoon'))
+  // 一度届いたら、あとで合計が戻っても残る
   const fell = keys(computeTitles(input({ days: [day('a', d1, 3000), day('a', d2, -2500)] })), 'a')
-  assert.ok(!fell.includes('rich') && !fell.includes('tycoon'))
+  assert.ok(fell.includes('rich') && fell.includes('tycoon'))
+  // 届いた日の記録が消されて、一度も届いていなかったことになったら外れる
+  const fixed = keys(computeTitles(input({ days: [day('a', d2, -2500)] })), 'a')
+  assert.ok(!fixed.includes('rich') && !fixed.includes('tycoon'))
+  // 取った日は、最初に届いた日
+  const later = computeTitles(input({ days: [day('a', d1, 1000), day('a', d2, -500), day('a', '2026-04-09', 600)] })).get('a')!
+  assert.equal(later.find((t) => t.key === 'rich')!.on, d1)
 })
 
 test('通算 Score：−1000 でお得意様、−3000 でパトロン', () => {
   const t = keys(computeTitles(input({ days: [day('a', '2026-04-01', -3000)] })), 'a')
   assert.ok(t.includes('patron-s') && t.includes('patron'))
   assert.ok(!keys(computeTitles(input({ days: [day('a', '2026-04-01', -999)] })), 'a').includes('patron-s'))
+  // マイナスも、一度届いたら、あとで取り返しても残る
+  const back = keys(computeTitles(input({ days: [day('a', '2026-04-01', -3000), day('a', '2026-04-02', 5000)] })), 'a')
+  assert.ok(back.includes('patron-s') && back.includes('patron'))
 })
 
 // 確定したリングを作る（id、年月）

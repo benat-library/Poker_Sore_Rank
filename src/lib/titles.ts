@@ -237,25 +237,21 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     const unsinkable = streakReached(list.map((g) => ({ ok: g.amount > 0, on: g.played_on })), 10)
     if (unsinkable) add(player, { key: 'unsinkable', label: '不沈艦', family: 'prism', look: 'ice', icon: 'anchor', cond: '出た戦で10回続けてプラス', weight: 98, on: unsinkable })
 
-    // 通算 Score（今の合計で判定。取った日は、最後にその線を越えた日）
+    // 通算 Score（戦の順に合計していき、一度でもその線に届いたら付く。あとで合計が戻っても外さない。取った日は、最初に届いた日）
+    // 記録が直されて、一度も届いていなかったことになったときだけ外れる（毎回、今の記録から計算し直すため）
     let total = 0
-    const crossed = new Map<string, string>()
+    const reached = new Map<string, string>()
     const steps = [...TOTAL_PLUS.map((s) => ({ ...s, sign: 1 })), ...TOTAL_MINUS.map((s) => ({ ...s, sign: -1 }))]
     for (const g of list) {
-      const before = total
       total += g.amount
       for (const s of steps) {
-        const line = s.sign * s.n
-        const nowIn = s.sign > 0 ? total >= line : total <= line
-        const wasIn = s.sign > 0 ? before >= line : before <= line
-        if (nowIn && !wasIn) crossed.set(s.key, g.played_on)
+        const hit = s.sign > 0 ? total >= s.n : total <= -s.n
+        if (hit && !reached.has(s.key)) reached.set(s.key, g.played_on)
       }
     }
     for (const s of steps) {
-      const inNow = s.sign > 0 ? total >= s.n : total <= -s.n
-      if (inNow) {
-        add(player, { key: s.key, label: s.label, family: s.family, look: s.look, icon: s.icon, cond: `通算 Score ${s.sign > 0 ? '+' : '−'}${s.n.toLocaleString('en-US')}`, weight: s.weight, on: crossed.get(s.key)! })
-      }
+      const on = reached.get(s.key)
+      if (on) add(player, { key: s.key, label: s.label, family: s.family, look: s.look, icon: s.icon, cond: `通算 Score ${s.sign > 0 ? '+' : '−'}${s.n.toLocaleString('en-US')}`, weight: s.weight, on })
     }
 
     // 続けて出る（確定したリングを年月順に並べ、開催日すべてに出た月が続いた長さ）
