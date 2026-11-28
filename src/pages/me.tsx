@@ -76,7 +76,8 @@ const TitleSettings = ({ data }: { data: PlayerStats }) => {
                   </button>
                 ) : (
                   <div class="tt-choice tt-small tt-locked">
-                    <TitleSlot title={row.locked!} expired />
+                    {/* まだ取っていない称号は、札のデザインを見せず、名前だけを無地の枠に入れる */}
+                    <span class="tt-unknown">{row.locked!.label}</span>
                     <small>{row.locked!.secret ? '???' : row.locked!.cond}</small>
                   </div>
                 )

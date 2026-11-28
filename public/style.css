@@ -934,3 +934,8 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .me-roles { display: flex; justify-content: center; gap: 6px; margin: 0; }
 .me-roles .club-badge { margin-left: 0; }
 .me-title { display: flex; justify-content: center; width: 100%; }
+/* まだ取っていない称号の、無地の枠（デザインは取ってからのお楽しみ） */
+.tt-unknown {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 14px; border-radius: 6px;
+  border: 1.5px dashed var(--border); background: var(--paper); color: var(--muted); font-size: 0.85rem; font-weight: bold; letter-spacing: 0.06em;
+}
