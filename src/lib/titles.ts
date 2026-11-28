@@ -108,18 +108,18 @@ export const TOTAL_MINUS = [
 
 // 単色のネームプレート（tone：dark は白い文字、light は黒い文字）
 export const PLATES = [
-  { key: 'felt', name: 'フェルト', tone: 'dark' },
-  { key: 'enji', name: '臙脂', tone: 'dark' },
-  { key: 'ai', name: '藍', tone: 'dark' },
-  { key: 'sumi', name: '墨', tone: 'dark' },
-  { key: 'shikon', name: '紫紺', tone: 'dark' },
-  { key: 'seiji', name: '青磁', tone: 'dark' },
-  { key: 'yuyake', name: '夕焼け', tone: 'dark' },
-  { key: 'yozora', name: '夜空', tone: 'dark' },
+  { key: 'felt', name: '緑', tone: 'dark' },
+  { key: 'enji', name: '赤', tone: 'dark' },
+  { key: 'ai', name: '青', tone: 'dark' },
+  { key: 'sumi', name: '黒', tone: 'dark' },
+  { key: 'shikon', name: '紫', tone: 'dark' },
+  { key: 'seiji', name: '青緑', tone: 'dark' },
+  { key: 'yuyake', name: 'オレンジ', tone: 'dark' },
+  { key: 'yozora', name: '紺', tone: 'dark' },
   { key: 'kin', name: '金', tone: 'light' },
   { key: 'gin', name: '銀', tone: 'light' },
-  { key: 'sakura', name: '桜', tone: 'light' },
-  { key: 'wakakusa', name: '若草', tone: 'light' },
+  { key: 'sakura', name: 'ピンク', tone: 'light' },
+  { key: 'wakakusa', name: '黄緑', tone: 'light' },
 ] as const
 
 export const NO_TITLE = 'none' // 「付けない」を選んだとき
@@ -383,13 +383,12 @@ export function usable(title: Title, today: string): boolean {
   return true
 }
 
-// 本人の選択（null：自動、'none'：付けない、それ以外：称号のキー）から、表示する称号を決める
-// 選んだ称号が外れた・期間が過ぎたときは、自動（使える中でいちばん格が上）に戻す
+// 本人の選択（null・'none'：付けない、それ以外：称号のキー）から、表示する称号を決める
+// 称号は本人が選んだときだけ出す（取っただけでは出さない）。選んだ称号が外れた・期間が過ぎたときは、出さない
 export function pickShown(titles: Title[], choice: string | null, today: string): Title | null {
-  if (choice === NO_TITLE) return null
-  const chosen = choice ? titles.find((t) => t.key === choice) : undefined
-  if (chosen && usable(chosen, today)) return chosen
-  return titles.filter((t) => usable(t, today)).sort((a, b) => b.weight - a.weight || cmp(b.on, a.on))[0] ?? null
+  if (!choice || choice === NO_TITLE) return null
+  const chosen = titles.find((t) => t.key === choice)
+  return chosen && usable(chosen, today) ? chosen : null
 }
 
 // ネームプレートのキーが正しいか

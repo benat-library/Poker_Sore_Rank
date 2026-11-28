@@ -876,7 +876,8 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 /* 順位表の称号とネームプレート（札の見た目は titles.css） */
 .standings tr.title-row td { padding: 10px 10px 0; border-bottom: none; }
 .standings tr.title-row + tr td { padding-top: 6px; }
-.standings tr.tt-np { background: var(--bg); }
+/* 称号の行と名前の行で1枚の板に見えるよう、行ごとのふちの線（titles.css の .tt-np）は付けない */
+.standings tr.tt-np { background: var(--bg); box-shadow: none; }
 .standings tr.tt-np td { border-bottom-color: transparent; }
 .standings tr.tt-np:not(.title-row) td { border-bottom: 3px solid var(--paper); }
 .standings tr.tt-np .name-btn, .standings tr.tt-np td.col-num { color: var(--nm); }

@@ -18,7 +18,7 @@ const TitleSettings = ({ data }: { data: PlayerStats }) => {
   return (
     <section id="title-settings">
       <h2 class="me-section">称号とネームプレート</h2>
-      <p class="note me-section-note">名前の上に出す称号と、名前の行の背景の色を選べます</p>
+      <p class="note me-section-note">名前の上に出す称号と、名前の行の背景の色を選べます。称号は選んだときだけ出ます</p>
 
       <div class="card tt-settings">
         <h3 class="tt-settings-title">称号</h3>
@@ -26,14 +26,11 @@ const TitleSettings = ({ data }: { data: PlayerStats }) => {
           <p class="muted">まだ称号はありません。月間リングに出ると「ルーキー」がもらえます</p>
         ) : (
           <div class="tt-choices">
-            <button type="button" class="tt-choice tt-choice-plain" data-choice="" aria-pressed={pressed(choice === null)}>
-              自動<small>いちばん格が上の称号</small>
-            </button>
-            <button type="button" class="tt-choice tt-choice-plain" data-choice={NO_TITLE} aria-pressed={pressed(choice === NO_TITLE)}>
+            <button type="button" class="tt-choice tt-choice-plain" data-choice="" aria-pressed={pressed(data.titles.shown === null)}>
               付けない
             </button>
             {titles.map((t) => (
-              <button type="button" class="tt-choice tt-small" data-choice={t.key} aria-pressed={pressed(choice === t.key)} disabled={!t.usable}>
+              <button type="button" class="tt-choice tt-small" data-choice={t.key} aria-pressed={pressed(data.titles.shown?.key === t.key)} disabled={!t.usable}>
                 <TitleSlot title={t} expired={!t.usable} />
                 <small>
                   {t.cond}

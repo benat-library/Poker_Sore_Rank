@@ -210,19 +210,18 @@ test('オールラウンダー：月間リング・イベント・1on1 のすべ
   assert.ok(!keys(computeTitles(input({ days: [day('a', '2026-04-01', 0)], events: [ev] })), 'a').includes('all-rounder'))
 })
 
-test('表示する称号：選んだもの → 外れた・期限切れなら自動 → 付けない', () => {
+test('表示する称号：選んだときだけ出す。外れた・期限切れ・付けないなら出さない', () => {
   const rings = [ring(1, '2026-04')]
-  // Rebuy が分からない記録にして、一発勝負は付かないようにする
   const days = [{ ...day('a', '2026-04-05', 100, { rebuys: null }), ranking_id: 1 }, { ...day('b', '2026-04-05', 50), ranking_id: 1 }]
   const titles = computeTitles(input({ days, rings })).get('a')!
-  // 期間内なら、自動ではいちばん格が上の月間王者
-  assert.equal(pickShown(titles, null, '2026-04-29')!.key, 'ring-king:2026-04')
-  // 期間が過ぎたら、使える中でいちばん上（初勝利）
-  assert.equal(pickShown(titles, null, '2026-05-01')!.key, 'win:1')
-  // 選んだ称号が期間切れなら自動に戻る
-  assert.equal(pickShown(titles, 'ring-king:2026-04', '2026-05-01')!.key, 'win:1')
-  // 持っていない称号を選んでいても自動
-  assert.equal(pickShown(titles, 'win:50', '2026-05-01')!.key, 'win:1')
+  // 選んでいなければ、称号を持っていても出さない
+  assert.equal(pickShown(titles, null, '2026-04-29'), null)
+  // 選んだ称号が期間内なら出す
+  assert.equal(pickShown(titles, 'ring-king:2026-04', '2026-04-29')!.key, 'ring-king:2026-04')
+  // 期間が過ぎたら出さない（ほかの称号に勝手に変えない）
+  assert.equal(pickShown(titles, 'ring-king:2026-04', '2026-05-01'), null)
+  // 持っていない称号を選んでいても出さない
+  assert.equal(pickShown(titles, 'win:50', '2026-05-01'), null)
   assert.equal(pickShown(titles, 'play:1', '2026-05-01')!.key, 'play:1')
   assert.equal(pickShown(titles, 'none', '2026-05-01'), null)
   assert.equal(pickShown([], null, '2026-05-01'), null)

@@ -15,7 +15,7 @@ titles.get('/me', async (c) => {
 })
 
 // 表示する称号とネームプレートを選ぶ
-// shown_title：null なら自動、'none' なら付けない、それ以外は持っていて今使える称号のキー
+// shown_title：null（または 'none'）なら付けない、それ以外は持っていて今使える称号のキー。称号は選んだときだけ名前の上に出る
 // plate：null ならなし、それ以外は PLATES のキー。送らなかった項目は変えない
 titles.put('/me', async (c) => {
   const body = await readJson(c)

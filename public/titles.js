@@ -41,9 +41,9 @@
 
   // ネームプレートの色（src/lib/titles.ts の PLATES と同じ並び）
   const PLATES = [
-    ['felt', 'フェルト', 'dark'], ['enji', '臙脂', 'dark'], ['ai', '藍', 'dark'], ['sumi', '墨', 'dark'],
-    ['shikon', '紫紺', 'dark'], ['seiji', '青磁', 'dark'], ['yuyake', '夕焼け', 'dark'], ['yozora', '夜空', 'dark'],
-    ['kin', '金', 'light'], ['gin', '銀', 'light'], ['sakura', '桜', 'light'], ['wakakusa', '若草', 'light'],
+    ['felt', '緑', 'dark'], ['enji', '赤', 'dark'], ['ai', '青', 'dark'], ['sumi', '黒', 'dark'],
+    ['shikon', '紫', 'dark'], ['seiji', '青緑', 'dark'], ['yuyake', 'オレンジ', 'dark'], ['yozora', '紺', 'dark'],
+    ['kin', '金', 'light'], ['gin', '銀', 'light'], ['sakura', 'ピンク', 'light'], ['wakakusa', '黄緑', 'light'],
   ].map(([key, name, tone]) => ({ key, name, tone }));
   // ネームプレートのクラス名（なければ空）
   function plateClass(key) {
