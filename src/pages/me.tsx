@@ -4,17 +4,42 @@
 import { amountClass, formatAmount, formatDay } from '../lib/format'
 import type { PlayerStats } from '../routes/stats'
 import { Pager, RingBadge, hiddenAfterFirstPage } from './parts'
-import { NO_TITLE, PLATES, plateClass, type Title } from '../lib/titles'
+import { PLATES, TITLE_CATALOG, TITLE_TABS, catalogOf, plateClass, type CatalogItem, type Title } from '../lib/titles'
 
 // 称号の札を置く場所（titles.js が札に置き換える）
-const TitleSlot = ({ title, expired }: { title: Title; expired?: boolean }) => (
+const TitleSlot = ({ title, expired }: { title: Title | CatalogItem; expired?: boolean }) => (
   <span data-tt={JSON.stringify(title)} data-expired={expired ? '1' : undefined}></span>
 )
 
 // 称号とネームプレートの設定（自分のマイページだけ）。押すと me.js が保存する
 const TitleSettings = ({ data }: { data: PlayerStats }) => {
-  const { titles, choice, plate } = data.titles
+  const { titles, plate } = data.titles
   const pressed = (on: boolean) => (on ? 'true' : 'false')
+  // タブごとの並び：図鑑の順に、持っている称号はそのまま（期間限定などは取った分すべて）、持っていない称号は取り方と一緒に薄く出す
+  type Earned = (typeof titles)[number]
+  const tabs = TITLE_TABS.map((tab) => {
+    const rows: { earned?: Earned; locked?: CatalogItem }[] = []
+    let owned = 0
+    let total: number | null = 0
+    if (tab.key === 'cup') {
+      // 大会・特別：図鑑にない（大会ごとに増える）ので、持っているものだけ
+      for (const t of titles) if (!catalogOf(t)) rows.push({ earned: t })
+      owned = rows.length
+      total = null
+    } else {
+      for (const c of TITLE_CATALOG.filter((x) => x.tab === tab.key)) {
+        const mine = titles.filter((t) => catalogOf(t)?.key === c.key)
+        total = (total ?? 0) + 1
+        if (mine.length > 0) owned++
+        if (mine.length > 0) mine.forEach((t) => rows.push({ earned: t }))
+        else rows.push({ locked: c })
+      }
+    }
+    return { ...tab, rows, owned, total }
+  })
+  // 最初に開くタブ：付けている称号のタブ。なければ「勝ちの段」
+  const shownCatalog = data.titles.shown ? catalogOf(data.titles.shown) : undefined
+  const openTab = data.titles.shown ? (shownCatalog ? shownCatalog.tab : 'cup') : 'win'
   return (
     <section id="title-settings">
       <h2 class="me-section">称号とネームプレート</h2>
@@ -22,24 +47,44 @@ const TitleSettings = ({ data }: { data: PlayerStats }) => {
 
       <div class="card tt-settings">
         <h3 class="tt-settings-title">称号</h3>
-        {titles.length === 0 ? (
-          <p class="muted">まだ称号はありません。月間リングに出ると「ルーキー」がもらえます</p>
-        ) : (
-          <div class="tt-choices">
-            <button type="button" class="tt-choice tt-choice-plain" data-choice="" aria-pressed={pressed(data.titles.shown === null)}>
-              付けない
+        <button type="button" class="tt-choice tt-choice-plain" data-choice="" aria-pressed={pressed(data.titles.shown === null)}>
+          付けない
+        </button>
+
+        {/* 種類ごとのタブ（押すと me.js が切り替える）。数字は「持っている数 / 全部の数」 */}
+        <div class="tt-tabs" role="tablist">
+          {tabs.map((tab) => (
+            <button type="button" role="tab" class="tt-tab" data-tab={tab.key} aria-selected={tab.key === openTab ? 'true' : 'false'}>
+              {tab.name}
+              <small>{tab.total === null ? `${tab.owned}` : `${tab.owned}/${tab.total}`}</small>
             </button>
-            {titles.map((t) => (
-              <button type="button" class="tt-choice tt-small" data-choice={t.key} aria-pressed={pressed(data.titles.shown?.key === t.key)} disabled={!t.usable}>
-                <TitleSlot title={t} expired={!t.usable} />
-                <small>
-                  {t.cond}
-                  {t.to && (t.usable ? `（${formatDay(t.to)}まで）` : '（期限切れ）')}
-                </small>
-              </button>
-            ))}
+          ))}
+        </div>
+
+        {tabs.map((tab) => (
+          <div class="tt-panel" role="tabpanel" data-panel={tab.key} hidden={tab.key !== openTab}>
+            <p class="note">{tab.note}</p>
+            <div class="tt-choices">
+              {tab.rows.length === 0 && <p class="muted">まだありません</p>}
+              {tab.rows.map((row) =>
+                row.earned ? (
+                  <button type="button" class="tt-choice tt-small" data-choice={row.earned.key} aria-pressed={pressed(data.titles.shown?.key === row.earned.key)} disabled={!row.earned.usable}>
+                    <TitleSlot title={row.earned} expired={!row.earned.usable} />
+                    <small>
+                      {row.earned.cond}
+                      {row.earned.to && (row.earned.usable ? `（${formatDay(row.earned.to)}まで）` : '（期限切れ）')}
+                    </small>
+                  </button>
+                ) : (
+                  <div class="tt-choice tt-small tt-locked">
+                    <TitleSlot title={row.locked!} expired />
+                    <small>{row.locked!.secret ? '取り方はひみつ' : `取り方：${row.locked!.cond}`}</small>
+                  </div>
+                )
+              )}
+            </div>
           </div>
-        )}
+        ))}
       </div>
 
       <div class="card tt-settings">
@@ -102,11 +147,16 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
         )}
       <p class="me-name">
         <span id="player-name">{data.name}</span> さん
-        {/* 競技ポーカー部のロールを持っている人だけ */}
-        {data.club_member && <span class="club-badge">部員</span>}
-        {/* 管理者（ポーカー運営サーバーのメンバー）だけ */}
-        {data.admin && <span class="club-badge admin-role-badge">管理者</span>}
       </p>
+      {/* 部員・管理者の印は名前の下の段に置く（称号と名前を真ん中にそろえるため） */}
+      {(data.club_member || data.admin) && (
+        <p class="me-roles">
+          {/* 競技ポーカー部のロールを持っている人だけ */}
+          {data.club_member && <span class="club-badge">部員</span>}
+          {/* 管理者（ポーカー運営サーバーのメンバー）だけ */}
+          {data.admin && <span class="club-badge admin-role-badge">管理者</span>}
+        </p>
+      )}
       </div>
 
       {nothing && <p class="muted">まだ記録がありません</p>}

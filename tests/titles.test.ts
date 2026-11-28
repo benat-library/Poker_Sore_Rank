@@ -243,3 +243,26 @@ test('手で渡した称号：ロイヤルフラッシュと特別賞。半券�
   assert.deepEqual(list.map((x) => x.label).sort(), ['ロイヤルフラッシュ', '運営MVP'].sort())
   assert.deepEqual(list.find((x) => x.key === 'manual:1')!.ym, ['2026', '11'])
 })
+
+test('図鑑と判定の名前・条件がずれていない（大会・特別のチケット以外は、必ず図鑑にある）', async () => {
+  const { TITLE_CATALOG, catalogOf } = await import('../src/lib/titles.ts')
+  // いろいろな称号が付く記録を作る
+  const rings = [ring(1, '2026-04'), ring(2, '2026-05'), ring(3, '2026-06')]
+  const days = rings.flatMap((r) => [`${r.period}-05`, `${r.period}-12`].flatMap((d) => [
+    { ...day('a', d, 3000, { rebuys: 0, final_chips: 777 }), ranking_id: r.id },
+    { ...day('b', d, 2999, { rebuys: 5, final_chips: 111 }), ranking_id: r.id },
+  ]))
+  const all = [...computeTitles(input({ days, rings, lateNight: [{ player_key: 'a', on: '2026-04-05' }] })).values()].flat()
+  for (const t of all) {
+    if (t.family === 'ticket') continue
+    const c = catalogOf(t)
+    assert.ok(c, `図鑑にない称号：${t.key}`)
+    assert.equal(c.family, t.family, t.key)
+    if (!c.prefix) {
+      assert.equal(c.label, t.label, t.key)
+      assert.equal(c.cond, t.cond, t.key)
+    }
+  }
+  // 図鑑のキーは重ならない
+  assert.equal(new Set(TITLE_CATALOG.map((c) => c.key)).size, TITLE_CATALOG.length)
+})

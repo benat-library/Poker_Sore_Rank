@@ -401,3 +401,52 @@ export function plateClass(key: string | null | undefined): string {
   const p = PLATES.find((x) => x.key === key)
   return p ? `tt-np tt-${p.tone} tt-np-${p.key}` : ''
 }
+
+// ---- 称号の一覧（マイページの図鑑） ----
+// 取っていない称号も、取り方と一緒に見せるための一覧。判定（computeTitles）と名前・条件がずれていないかは、テストで確かめる
+// prefix：期間限定や一番槍のように、同じ称号を何回も取れて key の後ろに「:年月」などが付くもの
+// secret：取り方をひみつにする（レア系とネタ枠）
+
+export const TITLE_TABS = [
+  { key: 'win', name: '勝ちの段', note: '月間リングの1戦ごとの1位の回数で上がります' },
+  { key: 'play', name: '参加の段', note: '月間リングに出た回数で上がります' },
+  { key: 'feat', name: '偉業', note: '月間リングでの1回きりの偉業です' },
+  { key: 'attend', name: '皆勤', note: '確定した月で数えます' },
+  { key: 'ring', name: '月間1位', note: '確定した月間リングで1位になった回数です' },
+  { key: 'limited', name: '期間限定', note: '王者になった次の期間だけ使えます' },
+  { key: 'cup', name: '大会・特別', note: 'イベント・1on1 の優勝とファイナリスト、運営からの特別な称号です' },
+  { key: 'fun', name: 'ネタ', note: '取り方はひみつです' },
+] as const
+
+export type CatalogItem = Omit<Title, 'weight' | 'on' | 'from' | 'to'> & { tab: (typeof TITLE_TABS)[number]['key']; prefix?: boolean; secret?: boolean }
+
+export const TITLE_CATALOG: CatalogItem[] = [
+  ...WIN_STEPS.map((s) => ({ tab: 'win' as const, key: `win:${s.n}`, label: s.label, family: 'metal' as const, look: s.look, icon: s.icon, sub: s.sub, cond: `月間リングで1位 ${s.n}回` })),
+  ...PLAY_STEPS.map((s) => ({ tab: 'play' as const, key: `play:${s.n}`, label: s.label, family: 'wa' as const, look: s.look, icon: '', seal: s.seal, cond: s.n === 1 ? '月間リングに初参加' : `月間リングに参加 ${s.n}戦` })),
+  { tab: 'feat', key: 'oneshot', label: '一発勝負', family: 'ribbon', look: 'violet', icon: 'bolt', cond: 'リバイ0回で1位' },
+  { tab: 'feat', key: 'phoenix', label: '不死鳥', family: 'ribbon', look: 'crimson', icon: 'flame', cond: 'リバイ3回以上してから、プラスで終える' },
+  { tab: 'feat', key: 'triple', label: 'トリプルアップ', family: 'ribbon', look: 'emerald', icon: 'stack', cond: 'リバイなしで、最終チップ 600 以上' },
+  { tab: 'feat', key: 'three-wins', label: '三連勝', family: 'ribbon', look: 'navy', icon: 'stars', cond: '出た戦で3回続けて1位' },
+  { tab: 'feat', key: 'steady', label: '安定株', family: 'ribbon', look: 'teal', icon: 'chart', cond: '出た戦で5回続けてプラス' },
+  ...TOTAL_PLUS.map((s) => ({ tab: 'feat' as const, key: s.key, label: s.label, family: s.family, look: s.look, icon: s.icon, cond: `通算 Score +${s.n.toLocaleString('en-US')}`, secret: s.family === 'prism' })),
+  ...TOTAL_MINUS.map((s) => ({ tab: 'feat' as const, key: s.key, label: s.label, family: s.family, look: s.look, icon: s.icon, cond: `通算 Score −${s.n.toLocaleString('en-US')}`, secret: s.family === 'prism' })),
+  { tab: 'feat', key: 'unsinkable', label: '不沈艦', family: 'prism', look: 'ice', icon: 'anchor', cond: '出た戦で10回続けてプラス', secret: true },
+  ...ATTEND_STEPS.map((s) => ({ tab: 'attend' as const, key: `attend:${s.n}`, label: s.label, family: 'wappen' as const, look: s.look, icon: s.icon, cond: `${s.n}か月続けて、開催日すべてに出る` })),
+  { tab: 'attend', key: 'all-rounder', label: 'オールラウンダー', family: 'wappen', look: 'purple', icon: 'star', cond: '月間リング・イベント・1on1 のすべてに出る' },
+  ...RING_WIN_STEPS.map((s) => ({ tab: 'ring' as const, key: `ring-wins:${s.n}`, label: s.label, family: 'neon' as const, look: s.look, icon: 'crown', cond: `月間リングの確定1位 ${s.n}回` })),
+  { tab: 'limited', key: 'ring-king', prefix: true, label: '◯月 王者', family: 'sash', look: 'crimson', icon: 'crown', cond: '月間リングで1位（翌月の終わりまで使える）' },
+  { tab: 'limited', key: 'term-king', prefix: true, label: '◯期 王者', family: 'sash', look: 'royal', icon: 'trophy', cond: '半期ランキングで1位（次の半期の終わりまで使える）' },
+  { tab: 'fun', key: 'first-out', prefix: true, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ', secret: true },
+  { tab: 'fun', key: 'zombie', label: 'ゾンビ', family: 'dot', look: 'zombie', icon: 'zombie', cond: '1日でリバイ5回以上', secret: true },
+  { tab: 'fun', key: 'welcome-back', label: 'おかえり', family: 'dot', look: 'welcome-back', icon: 'welcome-back', cond: '60日以上あけて、月間リングに戻ってくる', secret: true },
+  { tab: 'fun', key: 'even', label: 'プラマイゼロ', family: 'dot', look: 'even', icon: 'even', cond: 'Score ちょうど 0 で終える', secret: true },
+  { tab: 'fun', key: 'repdigit', label: 'ゾロ目', family: 'dot', look: 'repdigit', icon: 'repdigit', cond: '最終チップが 111・222・333…', secret: true },
+  { tab: 'fun', key: 'seven', label: 'ラッキー7', family: 'dot', look: 'seven', icon: 'seven', cond: '最終チップが 777', secret: true },
+  { tab: 'fun', key: 'so-close', label: 'あと一歩', family: 'dot', look: 'so-close', icon: 'so-close', cond: '1位と1点差の2位', secret: true },
+  { tab: 'fun', key: 'night-owl', label: '夜ふかし', family: 'dot', look: 'night-owl', icon: 'night-owl', cond: '深夜2〜5時に Score を入力する', secret: true },
+]
+
+// 取った称号が、図鑑のどれに当たるか（大会・特別の称号は図鑑にないので undefined）
+export function catalogOf(title: Pick<Title, 'key'>): CatalogItem | undefined {
+  return TITLE_CATALOG.find((c) => (c.prefix ? title.key.startsWith(`${c.key}:`) : title.key === c.key))
+}

@@ -46,6 +46,14 @@ async function saveTitleSettings(change) {
   }
 }
 bodyEl.addEventListener('click', (event) => {
+  // 称号の種類のタブ
+  const tab = event.target.closest('[data-tab]');
+  if (tab) {
+    bodyEl.querySelectorAll('[data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    bodyEl.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== tab.dataset.tab; });
+    Titles.centerAll(bodyEl);
+    return;
+  }
   const choice = event.target.closest('[data-choice]');
   if (choice && !choice.disabled) {
     saveTitleSettings({ shown_title: choice.dataset.choice || null });

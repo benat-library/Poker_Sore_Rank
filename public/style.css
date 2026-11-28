@@ -918,3 +918,19 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .half-top-name { display: grid; justify-items: start; gap: 4px; }
 .half-top-title, .champ-title { display: block; margin-bottom: 4px; }
 #manual-title-list { margin-top: 10px; }
+
+/* マイページ：称号の種類のタブ（スマホでも横にはみ出さないよう、4つずつ2段に並べる） */
+.tt-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tt-tab {
+  display: grid; justify-items: center; gap: 2px; min-height: 44px; padding: 6px 2px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--ink-sub); font: inherit; font-size: 0.8rem; font-weight: bold;
+}
+.tt-tab small { font-size: 0.7rem; font-weight: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tt-tab[aria-selected="true"] { background: var(--paper); border: 2px solid var(--gold); color: var(--ink); padding: 5px 1px; }
+.tt-panel { display: grid; gap: 8px; }
+.tt-panel > .note { margin: 0; }
+/* まだ取っていない称号（取り方つき） */
+.tt-locked { cursor: default; background: var(--soft); border-style: dashed; }
+.me-roles { display: flex; justify-content: center; gap: 6px; margin: 0; }
+.me-roles .club-badge { margin-left: 0; }
+.me-title { display: flex; justify-content: center; width: 100%; }
