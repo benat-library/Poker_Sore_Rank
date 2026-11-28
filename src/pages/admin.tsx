@@ -75,6 +75,33 @@ export const AdminPage = () => (
       <button type="submit" class="btn btn-primary">作成</button>
     </form>
 
+    <h2>称号を手で渡す</h2>
+    <form id="title-form" class="card form-row" novalidate>
+      <label>
+        渡す部員
+        <select id="title-user"></select>
+        <small class="note">ログインしたことのある部員から選べます</small>
+      </label>
+      <label>
+        称号
+        <select id="title-kind">
+          <option value="royal">ロイヤルフラッシュ</option>
+          <option value="special">特別賞（文字を入れる）</option>
+        </select>
+      </label>
+      <label id="title-label-field" hidden>
+        称号の文字（12文字まで）
+        <input id="title-label" type="text" maxlength={12} autocomplete="off" placeholder="例：運営MVP" />
+      </label>
+      <label>
+        渡した日（チケットの半券に年と月が入ります）
+        <input id="title-date" type="date" />
+      </label>
+      <button type="submit" class="btn btn-primary">渡す</button>
+    </form>
+    <ul id="manual-title-list" class="list"></ul>
+    <p id="manual-title-empty" class="muted" hidden>まだ渡した称号はありません</p>
+
     {/* ここから下は長くなるので、見出しをタップしたときだけ開く */}
     <details class="fold-section">
       <summary>

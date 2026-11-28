@@ -7,11 +7,11 @@ import { checkWritable, closedOnOf, latestClosedPeriod, todayJst, type RankingIn
 import { auditStmt } from '../lib/audit'
 import { foul } from '../lib/foul'
 import { withStatus } from './rankings'
+import { loadShownTitles } from '../lib/title-store'
 
-// 同じ人の判定に使うキー。Discord とひも付いた記録は Discord ID、まだの記録は名前で判定する
-// 表示名は、ひも付いていれば最新の Discord ユーザー名、まだなら入力時の名前
-export const PLAYER_KEY = "COALESCE(s.discord_id, 'name:' || s.user_name)"
-export const PLAYER_NAME = 'COALESCE(u.username, s.user_name)'
+// 同じ人の判定に使うキー（src/lib/keys.ts。ほかのファイルからも、ここ経由で使えるようにしておく）
+import { PLAYER_KEY, PLAYER_NAME } from '../lib/keys'
+export { PLAYER_KEY, PLAYER_NAME }
 const SCORE_COLUMNS = `s.id, s.ranking_id, ${PLAYER_NAME} AS user_name, ${PLAYER_KEY} AS player_key, s.discord_id,
   s.amount, s.final_chips, s.rebuys, s.played_on, s.created_at`
 
@@ -97,7 +97,14 @@ rankingScores.get('/:id/summary', async (c) => {
   ])
   const ranking = rankingResult.results[0] as RankingInfo | undefined
   if (!ranking) return errorJson(c, 404, 'ランキングが見つかりません')
-  return c.json({ ranking: withStatus(ranking), rows: summary.results })
+  // 名前の上に出す称号と、行の背景のネームプレート
+  const shown = await loadShownTitles(c.env.DB, (task) => c.executionCtx.waitUntil(task))
+  const rows = (summary.results as { player_key: string }[]).map((row) => ({
+    ...row,
+    title: shown.get(row.player_key)?.title ?? null,
+    plate: shown.get(row.player_key)?.plate ?? null,
+  }))
+  return c.json({ ranking: withStatus(ranking), rows })
 })
 
 // 直近に確定した月間リングの1位（同点なら全員）。ホームのバナーに使う。記録が1件も無ければ null

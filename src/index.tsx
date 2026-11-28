@@ -28,6 +28,8 @@ import events from './routes/events'
 import { EventPage } from './pages/event'
 import { optionalLogin, requireAdmin, requireLogin, sameOriginOnly, setMemberView } from './lib/session'
 import { foul } from './lib/foul'
+import titles from './routes/titles'
+import { loadShownTitles, rebuildTitles, refreshTitlesAfterWrite, withTitles } from './lib/title-store'
 
 // アプリ本体（URL末尾の「/」の有無はどちらでも同じ画面にする）
 const app = new Hono<AppEnv>({ strict: false })
@@ -35,6 +37,23 @@ const app = new Hono<AppEnv>({ strict: false })
 // 他のサイトから送られてきた書き込み操作を拒否する
 app.use('*', sameOriginOnly)
 app.use('*', renderer)
+
+// 記録が変わる操作のあとに、称号を作り直す
+// 作り直しが終わってから返事を返す（画面が返事を受け取ってすぐ、手に入れた称号のお知らせを出せるように）
+// 作り直しに失敗しても、操作そのものは成功しているので、エラーにはしない（次の作り直しで追いつく）
+// 書き込み（GET 以外）と、ログイン（ログイン時に過去の記録が自動でひも付くため）が対象。称号の表示の選択・お知らせ・表示の切り替え・ログアウトは記録を変えないので除く
+app.use('*', async (c, next) => {
+  await next()
+  const path = c.req.path
+  const write = c.req.method !== 'GET' || path === '/auth/callback'
+  const skip = path.startsWith('/api/titles') || path === '/api/member-view' || path === '/auth/logout'
+  if (!write || skip || c.res.status >= 400) return
+  try {
+    await refreshTitlesAfterWrite(c.env.DB)
+  } catch (e) {
+    console.error('称号の作り直しに失敗しました', e)
+  }
+})
 
 // ログイン（ここまではログインしていなくても使える）
 app.route('/auth', auth)
@@ -60,6 +79,7 @@ app.route('/api/scores', scores)
 app.route('/api/stats', stats)
 app.route('/api/tournaments', tournaments)
 app.route('/api/events', events)
+app.route('/api/titles', titles)
 // 管理者の「一般部員として表示」の切り替え（表示中でも戻せるよう、requireAdmin は通さない）
 app.post('/api/member-view', setMemberView)
 app.use('/api/admin/*', requireAdmin)
@@ -73,13 +93,21 @@ app.get('/ranking/:id/export', exportCsv)
 // ホームは、一覧をサーバーで埋めて返す（空の画面が一瞬見えないように）
 app.get('/', async (c) => {
   const me = c.get('user').discord_id
-  const [rankingList, tournamentList, half, champion] = await Promise.all([
+  const [rankingList, tournamentList, half, champion, shown] = await Promise.all([
     listRankings(c.env.DB, me),
     listTournaments(c.env.DB, me),
     halfRanking(c.env.DB, null),
     latestRingChampion(c.env.DB),
+    loadShownTitles(c.env.DB, (task) => c.executionCtx.waitUntil(task)),
   ])
-  return c.render(<HomePage data={{ rankings: rankingList, tournaments: tournamentList, half, champion }} me={me} />, { title: 'ポーカー部 スコア集計', script: 'home.js' })
+  // 半期の上位と優勝バナーの名前の上に、称号を出す
+  const data = {
+    rankings: rankingList,
+    tournaments: tournamentList,
+    half: { ...half, rows: withTitles(half.rows, shown) },
+    champion: champion && { ...champion, winners: withTitles(champion.winners, shown) },
+  }
+  return c.render(<HomePage data={data} me={me} />, { title: 'ポーカー部 スコア集計', script: 'home.js' })
 })
 app.get('/ranking/:id', async (c) => {
   const id = parseId(c.req.param('id'))
@@ -148,4 +176,10 @@ app.onError((err, c) => {
   return c.render(<ErrorPage status={500} />, { title: 'エラー | ポーカー部' })
 })
 
-export default app
+// 週1回の作り直し（月曜 日本時間 0:05）。ふだんは記録が変わったときと、月間リングの確定日のあとに作り直すので、念のための分。wrangler.toml の [triggers]
+export default {
+  fetch: app.fetch,
+  scheduled: (_event: ScheduledController, env: AppEnv['Bindings'], ctx: ExecutionContext) => {
+    ctx.waitUntil(rebuildTitles(env.DB))
+  },
+}

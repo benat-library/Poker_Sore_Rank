@@ -7,10 +7,10 @@ import { auditStmt } from '../lib/audit'
 import { PLAYER_KEY, PLAYER_NAME } from './scores'
 import { requireAdmin } from '../lib/session'
 import { foul } from '../lib/foul'
+import { loadPlayerTitles, loadShownTitles, withTitles } from '../lib/title-store'
 
 // イベントの順位・トーナメントの申し込みで、同じ人を判定するキー（スコアの PLAYER_KEY と同じ形）
-const EVENT_KEY = "COALESCE(er.discord_id, 'name:' || er.user_name)"
-const ENTRY_KEY = "COALESCE(e.discord_id, 'name:' || e.user_name)"
+import { EVENT_KEY, ENTRY_KEY } from '../lib/keys'
 
 // その人（?1 の player_key）が出た月間リングの日（削除済みのリング・記録は除く）
 const MY_DAYS = `SELECT DISTINCT s.ranking_id, s.played_on FROM scores s JOIN rankings r ON r.id = s.ranking_id
@@ -136,8 +136,9 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
   // 競技ポーカー部のロールを持っているか（ひも付いていない過去の記録の名前は、該当なし）
   const member = db.prepare('SELECT is_club_member, is_admin FROM users WHERE discord_id = ?').bind(player)
 
-  const [gameRows, ringRows, nameRows, memberRows, eventRows, entryRows, matchRows] = await db.batch([
-    games, rings, name, member, events, entries, matches,
+  const [[gameRows, ringRows, nameRows, memberRows, eventRows, entryRows, matchRows], titles] = await Promise.all([
+    db.batch([games, rings, name, member, events, entries, matches]),
+    loadPlayerTitles(db, player, today),
   ])
   const g = gameRows.results[0] as Record<string, number | null>
   const ringList = (
@@ -151,6 +152,9 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
 
   return {
     player_key: player,
+    // 自分の成績か（称号とネームプレートの設定は、自分のときだけ出す）
+    own: player === user.discord_id,
+    titles,
     name: (nameRows.results[0] as { name: string | null } | undefined)?.name ?? player,
     club_member: (memberRows.results[0] as { is_club_member: number } | undefined)?.is_club_member === 1,
     // 管理者か（自分のときは「一般部員として表示」中なら出さない）
@@ -234,7 +238,8 @@ stats.get('/half', async (c) => {
     if (!t.ok) return errorJson(c, 400, t.error)
     term = t.value
   }
-  return c.json(await halfRanking(c.env.DB, term))
+  const [half, shown] = await Promise.all([halfRanking(c.env.DB, term), loadShownTitles(c.env.DB, (task) => c.executionCtx.waitUntil(task))])
+  return c.json({ ...half, rows: withTitles(half.rows, shown) })
 })
 
 export type HalfRow = { player_key: string; user_name: string; total: number; days: number }

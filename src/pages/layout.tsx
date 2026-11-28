@@ -118,7 +118,9 @@ export const renderer = jsxRenderer(
           <link rel="stylesheet" href={FONT_CSS} />
         </noscript>
         <link rel="stylesheet" href="/style.css" />
+        <link rel="stylesheet" href="/titles.css" />
         <script src="/common.js" defer></script>
+        <script src="/titles.js" defer></script>
         {[script ?? []].flat().map((src) => (
           <script src={`/${src}`} defer></script>
         ))}

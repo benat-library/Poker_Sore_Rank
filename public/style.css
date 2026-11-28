@@ -798,7 +798,7 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 /* ブラインドストラクチャー（イベント・トーナメント） */
 .blind-fold { margin: 8px 0 4px; }
 .blind-fold > summary h2 { margin-top: 8px; font-size: 1rem; }
-.blind-head { margin: 0; padding: 10px 14px 0; font-size: 0.85rem; color: var(--muted); }
+.blind-head { margin: 0; padding: 10px 14px 0; font-size: 0.85rem; color: var(--muted); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .blind-head strong { font-size: 1.1rem; color: var(--ink); }
 .blind-table th, .blind-table td { padding: 8px 10px; }
 .blind-amount { font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -872,3 +872,48 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .dev-login-title { margin: 0 0 8px; font-size: 0.8rem; font-weight: 800; color: #b45309; }
 .dev-login-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .dev-login-buttons .btn { flex: 1; min-width: 140px; }
+
+/* 順位表の称号とネームプレート（札の見た目は titles.css） */
+.standings tr.title-row td { padding: 10px 10px 0; border-bottom: none; }
+.standings tr.title-row + tr td { padding-top: 6px; }
+.standings tr.tt-np { background: var(--bg); }
+.standings tr.tt-np td { border-bottom-color: transparent; }
+.standings tr.tt-np:not(.title-row) td { border-bottom: 3px solid var(--paper); }
+.standings tr.tt-np .name-btn, .standings tr.tt-np td.col-num { color: var(--nm); }
+.standings tr.tt-np td.plus { color: var(--plus); }
+.standings tr.tt-np td.minus { color: var(--minus); }
+
+/* マイページ：名前の上の称号と、ネームプレート */
+.me-body > .me-nameplate { display: grid; justify-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: -4px auto 12px; }
+.me-body > .me-nameplate > .me-name { text-align: center; margin: 0; }
+.me-nameplate.tt-np { padding: 12px 16px 12px; }
+.me-nameplate.tt-np .me-name { color: var(--nm); }
+.me-title { max-width: 100%; }
+
+/* マイページ：称号とネームプレートの設定 */
+.tt-settings { display: grid; gap: 10px; margin-bottom: 12px; }
+.tt-settings-title { margin: 0; font-size: 1rem; }
+.tt-choices { display: grid; gap: 8px; }
+.tt-choice {
+  display: grid; justify-items: start; gap: 6px; width: 100%; padding: 10px 12px; text-align: left; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit;
+}
+.tt-choice small { color: var(--muted); font-size: 0.75rem; }
+.tt-choice-plain { font-weight: bold; }
+.tt-choice[aria-pressed="true"] { border: 2px solid var(--gold); background: #fffaeb; padding: 9px 11px; }
+.tt-choice:disabled { cursor: default; background: var(--soft); }
+.tt-plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.tt-plate {
+  min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+  font: inherit; font-weight: bold; color: var(--nm, var(--ink)); background-color: var(--paper);
+}
+.tt-plate.tt-np { border-color: transparent; }
+.tt-plate[aria-pressed="true"] { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* 一覧の名前の上の称号（参加者一覧・イベントの順位） */
+.tt-who { display: grid; justify-items: start; gap: 5px; flex: 1; min-width: 0; }
+.tt-who > .tm-entry-name { width: 100%; }
+/* ホーム：半期の上位と、月間リングの優勝バナー */
+.half-top-name { display: grid; justify-items: start; gap: 4px; }
+.half-top-title, .champ-title { display: block; margin-bottom: 4px; }
+#manual-title-list { margin-top: 10px; }

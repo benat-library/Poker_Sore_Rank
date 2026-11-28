@@ -26,3 +26,7 @@ migrations_dir = "migrations"
 # 静的ファイル（CSS・ブラウザ用JS）の配信設定
 [assets]
 directory = "public"
+
+# 週1回、月曜 日本時間 0:05（日曜 UTC 15:05）に称号を作り直す（src/index.tsx の scheduled。念のための分）
+[triggers]
+crons = ["5 15 * * 0"]

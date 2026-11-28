@@ -89,7 +89,7 @@ function renderEntries() {
   document.getElementById('entry-list').replaceChildren(...data.entries.map((entry, i) =>
     el('li', { class: entry.discord_id === me.id ? 'tm-entry mine' : 'tm-entry' },
       el('span', { class: 'tm-entry-no' }, String(i + 1)),
-      el('span', { class: 'tm-entry-name' }, entry.name),
+      Titles.who(entry.name, entry.title, 'tm-entry-name'),
       el('button', { type: 'button', class: 'tm-entry-remove admin-only', 'aria-label': `${entry.name} さんを削除`, onclick: () => removeEntry(entry) }, '×')
     )
   ));
@@ -208,7 +208,7 @@ function renderPlaces() {
   document.getElementById('places-body').replaceChildren(...placed.map((e) =>
     el('tr', { class: e.player_key === me.id ? 'mine' : '' },
       el('td', { class: 'col-rank' }, el('span', { class: e.place <= 3 ? `rank-chip rank-${e.place}` : 'rank-chip' }, e.place)),
-      el('td', { class: 'col-name' }, e.name)
+      el('td', { class: 'col-name' }, Titles.who(e.name, e.title, ''))
     )));
 
   // 表彰台（終了後だけ。トーナメント画面と同じ見た目）

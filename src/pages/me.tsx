@@ -4,6 +4,63 @@
 import { amountClass, formatAmount, formatDay } from '../lib/format'
 import type { PlayerStats } from '../routes/stats'
 import { Pager, RingBadge, hiddenAfterFirstPage } from './parts'
+import { NO_TITLE, PLATES, plateClass, type Title } from '../lib/titles'
+
+// 称号の札を置く場所（titles.js が札に置き換える）
+const TitleSlot = ({ title, expired }: { title: Title; expired?: boolean }) => (
+  <span data-tt={JSON.stringify(title)} data-expired={expired ? '1' : undefined}></span>
+)
+
+// 称号とネームプレートの設定（自分のマイページだけ）。押すと me.js が保存する
+const TitleSettings = ({ data }: { data: PlayerStats }) => {
+  const { titles, choice, plate } = data.titles
+  const pressed = (on: boolean) => (on ? 'true' : 'false')
+  return (
+    <section id="title-settings">
+      <h2 class="me-section">称号とネームプレート</h2>
+      <p class="note me-section-note">名前の上に出す称号と、名前の行の背景の色を選べます</p>
+
+      <div class="card tt-settings">
+        <h3 class="tt-settings-title">称号</h3>
+        {titles.length === 0 ? (
+          <p class="muted">まだ称号はありません。月間リングに出ると「ルーキー」がもらえます</p>
+        ) : (
+          <div class="tt-choices">
+            <button type="button" class="tt-choice tt-choice-plain" data-choice="" aria-pressed={pressed(choice === null)}>
+              自動<small>いちばん格が上の称号</small>
+            </button>
+            <button type="button" class="tt-choice tt-choice-plain" data-choice={NO_TITLE} aria-pressed={pressed(choice === NO_TITLE)}>
+              付けない
+            </button>
+            {titles.map((t) => (
+              <button type="button" class="tt-choice tt-small" data-choice={t.key} aria-pressed={pressed(choice === t.key)} disabled={!t.usable}>
+                <TitleSlot title={t} expired={!t.usable} />
+                <small>
+                  {t.cond}
+                  {t.to && (t.usable ? `（${formatDay(t.to)}まで）` : '（期限切れ）')}
+                </small>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div class="card tt-settings">
+        <h3 class="tt-settings-title">ネームプレート</h3>
+        <div class="tt-plates">
+          <button type="button" class="tt-plate tt-plate-none" data-plate="" aria-pressed={pressed(plate === null)}>
+            なし
+          </button>
+          {PLATES.map((p) => (
+            <button type="button" class={`tt-plate ${plateClass(p.key)}`} data-plate={p.key} aria-pressed={pressed(plate === p.key)}>
+              {p.name}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
 
 // 成績の1行（左に項目名、右に数字と単位）。big は大きく色付きで目立たせる
 const Row = ({ id, label, sub, big, value, unit, cls }: {
@@ -39,6 +96,13 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
   const nothing = Number(g.count) + ev.count + tm.count === 0
   return (
     <>
+      {/* 名前の上に称号、背景にネームプレート */}
+      <div class={`me-nameplate ${plateClass(data.titles.plate)}${data.titles.plate ? ' tt-np-cut' : ''}`}>
+        {data.titles.shown && (
+          <div class="me-title">
+            <TitleSlot title={data.titles.shown} />
+          </div>
+        )}
       <p class="me-name">
         <span id="player-name">{data.name}</span> さん
         {/* 競技ポーカー部のロールを持っている人だけ */}
@@ -46,6 +110,7 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
         {/* 管理者（ポーカー運営サーバーのメンバー）だけ */}
         {data.admin && <span class="club-badge admin-role-badge">管理者</span>}
       </p>
+      </div>
 
       {nothing && <p class="muted">まだ記録がありません</p>}
 
@@ -177,6 +242,9 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
           <Pager count={tm.list.length} />
         </div>
       )}
+
+      {/* 称号とネームプレートの設定（自分の成績のときだけ） */}
+      {data.own && <TitleSettings data={data} />}
     </>
   )
 }

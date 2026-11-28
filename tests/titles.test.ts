@@ -1,0 +1,246 @@
+// 称号の判定のテスト（npm test で実行。node の型を外す機能でそのまま動かす）
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { computeTitles, pickShown, isRepdigit, isPlate, type DayRow, type TitleInput, type RingInfo } from '../src/lib/titles.ts'
+
+// 1戦分の記録を作る（指定しなかった項目は、ふつうの値）
+function day(player: string, played_on: string, amount: number, extra: Partial<DayRow> = {}): DayRow {
+  return { ranking_id: 1, period: played_on.slice(0, 7), played_on, player_key: player, amount, rebuys: 0, final_chips: 200 + amount, ...extra }
+}
+function input(parts: Partial<TitleInput>): TitleInput {
+  return { days: [], rings: [], terms: [], events: [], tourEntries: [], tourMatches: [], lateNight: [], manual: [], startChips: 200, ...parts }
+}
+const keys = (map: Map<string, { key: string }[]>, player: string) => (map.get(player) ?? []).map((t) => t.key).sort()
+// n 戦分の日付（2026-04-01 から1日ずつ）
+const dates = (n: number) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 3, 1 + i)).toISOString().slice(0, 10))
+
+test('1位の回数で勝ちの段が上がる。同点の1位も1位と数える', () => {
+  const days = dates(5).flatMap((d) => [day('a', d, 100), day('b', d, 100)])
+  const t = computeTitles(input({ days }))
+  assert.ok(keys(t, 'a').includes('win:1'))
+  assert.ok(keys(t, 'a').includes('win:5'))
+  assert.ok(!keys(t, 'a').includes('win:15'))
+  assert.ok(keys(t, 'b').includes('win:5'))
+  // 5回目の1位の日が、取った日
+  assert.equal(t.get('a')!.find((x) => x.key === 'win:5')!.on, dates(5)[4])
+})
+
+test('参加の段は、出た戦の数で決まる', () => {
+  const days = dates(10).map((d) => day('a', d, -10))
+  const t = computeTitles(input({ days }))
+  assert.deepEqual(keys(t, 'a').filter((k) => k.startsWith('play:')), ['play:1', 'play:10'])
+})
+
+test('記録が消えたら称号も外れる（今の記録から計算し直す）', () => {
+  const before = computeTitles(input({ days: [day('a', '2026-04-01', 50), day('b', '2026-04-01', 10)] }))
+  assert.ok(keys(before, 'a').includes('win:1'))
+  const after = computeTitles(input({ days: [day('b', '2026-04-01', 10)] }))
+  assert.equal(after.get('a'), undefined)
+  assert.ok(keys(after, 'b').includes('win:1'))
+})
+
+test('一発勝負：リバイ0回で1位。Rebuy が分からない過去の記録では取れない', () => {
+  const ok = computeTitles(input({ days: [day('a', '2026-04-01', 50, { rebuys: 0 }), day('b', '2026-04-01', 10)] }))
+  assert.ok(keys(ok, 'a').includes('oneshot'))
+  const unknown = computeTitles(input({ days: [day('a', '2026-04-01', 50, { rebuys: null }), day('b', '2026-04-01', 10)] }))
+  assert.ok(!keys(unknown, 'a').includes('oneshot'))
+  const rebought = computeTitles(input({ days: [day('a', '2026-04-01', 50, { rebuys: 1 }), day('b', '2026-04-01', 10)] }))
+  assert.ok(!keys(rebought, 'a').includes('oneshot'))
+})
+
+test('不死鳥：リバイ3回以上でプラス。2回やマイナスでは取れない', () => {
+  assert.ok(keys(computeTitles(input({ days: [day('a', '2026-04-01', 1, { rebuys: 3 })] })), 'a').includes('phoenix'))
+  assert.ok(!keys(computeTitles(input({ days: [day('a', '2026-04-01', 1, { rebuys: 2 })] })), 'a').includes('phoenix'))
+  assert.ok(!keys(computeTitles(input({ days: [day('a', '2026-04-01', 0, { rebuys: 3 })] })), 'a').includes('phoenix'))
+})
+
+test('トリプルアップ：リバイなしで最終チップ600以上（599は取れない）', () => {
+  assert.ok(keys(computeTitles(input({ days: [day('a', '2026-04-01', 400, { final_chips: 600 })] })), 'a').includes('triple'))
+  assert.ok(!keys(computeTitles(input({ days: [day('a', '2026-04-01', 399, { final_chips: 599 })] })), 'a').includes('triple'))
+  assert.ok(!keys(computeTitles(input({ days: [day('a', '2026-04-01', 200, { final_chips: 600, rebuys: 1 })] })), 'a').includes('triple'))
+})
+
+test('三連勝：続けて3回1位。途中で1位を逃すと数え直し', () => {
+  const win = (d: string) => [day('a', d, 100), day('b', d, 0)]
+  const lose = (d: string) => [day('a', d, 0), day('b', d, 100)]
+  const [d1, d2, d3, d4, d5] = dates(5)
+  assert.ok(!keys(computeTitles(input({ days: [...win(d1), ...win(d2), ...lose(d3), ...win(d4), ...win(d5)] })), 'a').includes('three-wins'))
+  assert.ok(keys(computeTitles(input({ days: [...lose(d1), ...win(d2), ...win(d3), ...win(d4)] })), 'a').includes('three-wins'))
+})
+
+test('安定株は5回、不沈艦は10回続けてプラス。0 はプラスに数えない', () => {
+  const ten = dates(10).map((d) => day('a', d, 10))
+  const t = computeTitles(input({ days: ten }))
+  assert.ok(keys(t, 'a').includes('steady'))
+  assert.ok(keys(t, 'a').includes('unsinkable'))
+  const broken = dates(10).map((d, i) => day('a', d, i === 5 ? 0 : 10))
+  const b = computeTitles(input({ days: broken }))
+  assert.ok(keys(b, 'a').includes('steady'))
+  assert.ok(!keys(b, 'a').includes('unsinkable'))
+})
+
+test('通算 Score：+1000 で成金、+3000 で大富豪。合計が戻ったら外れる', () => {
+  const [d1, d2] = dates(2)
+  assert.deepEqual(keys(computeTitles(input({ days: [day('a', d1, 999)] })), 'a').filter((k) => k === 'rich'), [])
+  assert.ok(keys(computeTitles(input({ days: [day('a', d1, 1000)] })), 'a').includes('rich'))
+  const both = keys(computeTitles(input({ days: [day('a', d1, 3000)] })), 'a')
+  assert.ok(both.includes('rich') && both.includes('tycoon'))
+  const fell = keys(computeTitles(input({ days: [day('a', d1, 3000), day('a', d2, -2500)] })), 'a')
+  assert.ok(!fell.includes('rich') && !fell.includes('tycoon'))
+})
+
+test('通算 Score：−1000 でお得意様、−3000 でパトロン', () => {
+  const t = keys(computeTitles(input({ days: [day('a', '2026-04-01', -3000)] })), 'a')
+  assert.ok(t.includes('patron-s') && t.includes('patron'))
+  assert.ok(!keys(computeTitles(input({ days: [day('a', '2026-04-01', -999)] })), 'a').includes('patron-s'))
+})
+
+// 確定したリングを作る（id、年月）
+function ring(id: number, period: string, closed = true): RingInfo {
+  return { id, period, closed, closed_on: `${period}-28`, valid_to: `${period}-30` }
+}
+
+test('皆勤：確定したリングで、開催日すべてに出た月が3か月続く。1日休むと数え直し', () => {
+  const rings = [ring(1, '2026-04'), ring(2, '2026-05'), ring(3, '2026-06'), ring(4, '2026-07', false)]
+  const full = (id: number, p: string, who: string[]) => [`${p}-05`, `${p}-12`].flatMap((d) => who.map((w) => ({ ...day(w, d, 0), ranking_id: id, period: p })))
+  const days = [...full(1, '2026-04', ['a', 'b']), ...full(2, '2026-05', ['a', 'b']), ...full(3, '2026-06', ['a']), { ...day('b', '2026-06-05', 0), ranking_id: 3, period: '2026-06' }]
+  const t = computeTitles(input({ days, rings }))
+  assert.ok(keys(t, 'a').includes('attend:3'))
+  assert.ok(!keys(t, 'b').includes('attend:3')) // 6月は1日休んだ
+  // 確定していないリングは数えない
+  const open = computeTitles(input({ days, rings: rings.map((r) => ({ ...r, closed: r.id < 3 })) }))
+  assert.ok(!keys(open, 'a').includes('attend:3'))
+})
+
+test('月間王者は確定したリングの合計1位。翌月末まで使える。同点は2人とも', () => {
+  const rings = [ring(1, '2026-04'), ring(2, '2026-05', false)]
+  const days = [
+    { ...day('a', '2026-04-05', 100), ranking_id: 1 },
+    { ...day('b', '2026-04-05', 50), ranking_id: 1 },
+    { ...day('b', '2026-04-06', 50), ranking_id: 1 },
+    { ...day('c', '2026-05-05', 999), ranking_id: 2, period: '2026-05' },
+  ]
+  const t = computeTitles(input({ days, rings }))
+  assert.ok(keys(t, 'a').includes('ring-king:2026-04'))
+  assert.ok(keys(t, 'b').includes('ring-king:2026-04'))
+  assert.ok(!keys(t, 'c').some((k) => k.startsWith('ring-king'))) // 5月はまだ確定していない
+  const title = t.get('a')!.find((x) => x.key === 'ring-king:2026-04')!
+  assert.equal(title.label, '4月 王者')
+  assert.equal(title.to, '2026-04-30')
+})
+
+test('月間リングの確定1位が3回で月間三冠', () => {
+  const rings = [ring(1, '2026-04'), ring(2, '2026-05'), ring(3, '2026-06')]
+  const days = rings.map((r) => ({ ...day('a', `${r.period}-05`, 10), ranking_id: r.id }))
+  assert.ok(keys(computeTitles(input({ days, rings })), 'a').includes('ring-wins:3'))
+})
+
+test('半期王者は確定した半期の合計1位だけ', () => {
+  const terms = [
+    { term: '2026-1', label: '2026前期', periods: ['2026-04', '2026-05'], closed: true, closed_on: '2026-10-04', valid_to: '2027-03-31' },
+    { term: '2026-2', label: '2026後期', periods: ['2026-10'], closed: false, closed_on: '2027-04-04', valid_to: '2027-09-30' },
+  ]
+  const days = [day('a', '2026-04-05', 10), day('b', '2026-05-05', 5), day('b', '2026-10-05', 99)]
+  const t = computeTitles(input({ days, terms }))
+  assert.ok(keys(t, 'a').includes('term-king:2026-1'))
+  assert.ok(!keys(t, 'b').some((k) => k.startsWith('term-king')))
+})
+
+test('イベント：終了したら1位が優勝、2位がファイナリスト。最初に飛んだ人は一番槍', () => {
+  const base = { id: 7, name: '初心者リング1st', date: '2026-10-12', players: 3 }
+  const finished = [
+    { ...base, status: 'finished', player_key: 'a', place: 1 },
+    { ...base, status: 'finished', player_key: 'b', place: 2 },
+    { ...base, status: 'finished', player_key: 'c', place: 3 },
+  ]
+  const t = computeTitles(input({ events: finished }))
+  assert.deepEqual(keys(t, 'a'), ['event:7:win'])
+  assert.deepEqual(keys(t, 'b'), ['event:7:final'])
+  assert.deepEqual(keys(t, 'c'), ['first-out:7'])
+  assert.deepEqual(t.get('a')![0].ym, ['2026', '10'])
+  // 開催中（まだ2人残っている）なら、優勝もファイナリストもまだ
+  const running = [{ ...base, status: 'running', player_key: 'a', place: null }, { ...base, status: 'running', player_key: 'b', place: null }, { ...base, status: 'running', player_key: 'c', place: 3 }]
+  const r = computeTitles(input({ events: running }))
+  assert.equal(r.get('a'), undefined)
+  assert.deepEqual(keys(r, 'c'), ['first-out:7'])
+})
+
+test('1on1：決勝に進んだ2人がファイナリスト。終了したら勝者だけ優勝になる', () => {
+  const entries = [1, 2, 3, 4].map((n) => ({ id: 9, name: '冬の陣', date: '2026-12-20', status: 'running', entry_id: n, player_key: `p${n}` }))
+  const matches = [
+    { tournament_id: 9, round: 1, player1_entry_id: 1, player2_entry_id: 2, winner_entry_id: 1 },
+    { tournament_id: 9, round: 1, player1_entry_id: 3, player2_entry_id: 4, winner_entry_id: 4 },
+    { tournament_id: 9, round: 2, player1_entry_id: 1, player2_entry_id: 4, winner_entry_id: null },
+  ]
+  const running = computeTitles(input({ tourEntries: entries, tourMatches: matches }))
+  assert.deepEqual(keys(running, 'p1'), ['tour:9:final'])
+  assert.deepEqual(keys(running, 'p4'), ['tour:9:final'])
+  assert.equal(running.get('p2'), undefined)
+  const done = computeTitles(input({
+    tourEntries: entries.map((e) => ({ ...e, status: 'finished' })),
+    tourMatches: matches.map((m) => (m.round === 2 ? { ...m, winner_entry_id: 4 } : m)),
+  }))
+  assert.deepEqual(keys(done, 'p4'), ['tour:9:win'])
+  assert.deepEqual(keys(done, 'p1'), ['tour:9:final'])
+})
+
+test('ネタ枠：ゾンビ・プラマイゼロ・ゾロ目・ラッキー7・あと一歩・おかえり', () => {
+  const days = [
+    day('a', '2026-04-01', -800, { rebuys: 5, final_chips: 200 }),
+    day('b', '2026-04-01', 0, { final_chips: 200 }),
+    day('c', '2026-04-02', 577, { final_chips: 777 }),
+    day('d', '2026-04-02', 576, { final_chips: 776 }),
+    day('d', '2026-06-01', 0, { final_chips: 200 }),
+  ]
+  const t = computeTitles(input({ days }))
+  assert.ok(keys(t, 'a').includes('zombie'))
+  assert.ok(keys(t, 'b').includes('even'))
+  assert.ok(keys(t, 'c').includes('seven') && keys(t, 'c').includes('repdigit'))
+  assert.ok(keys(t, 'd').includes('so-close'))
+  assert.ok(keys(t, 'd').includes('welcome-back')) // 4/2 → 6/1 は60日
+  assert.equal(isRepdigit(99), false)
+  assert.equal(isRepdigit(1111), true)
+})
+
+test('オールラウンダー：月間リング・イベント・1on1 のすべてに出た人だけ', () => {
+  const ev = { id: 1, name: 'e', date: '2026-05-01', status: 'finished', player_key: 'a', place: 1, players: 1 }
+  const tour = { id: 2, name: 't', date: '2026-06-01', status: 'finished', entry_id: 1, player_key: 'a' }
+  const t = computeTitles(input({ days: [day('a', '2026-04-01', 0)], events: [ev], tourEntries: [tour] }))
+  assert.ok(keys(t, 'a').includes('all-rounder'))
+  assert.ok(!keys(computeTitles(input({ days: [day('a', '2026-04-01', 0)], events: [ev] })), 'a').includes('all-rounder'))
+})
+
+test('表示する称号：選んだもの → 外れた・期限切れなら自動 → 付けない', () => {
+  const rings = [ring(1, '2026-04')]
+  // Rebuy が分からない記録にして、一発勝負は付かないようにする
+  const days = [{ ...day('a', '2026-04-05', 100, { rebuys: null }), ranking_id: 1 }, { ...day('b', '2026-04-05', 50), ranking_id: 1 }]
+  const titles = computeTitles(input({ days, rings })).get('a')!
+  // 期間内なら、自動ではいちばん格が上の月間王者
+  assert.equal(pickShown(titles, null, '2026-04-29')!.key, 'ring-king:2026-04')
+  // 期間が過ぎたら、使える中でいちばん上（初勝利）
+  assert.equal(pickShown(titles, null, '2026-05-01')!.key, 'win:1')
+  // 選んだ称号が期間切れなら自動に戻る
+  assert.equal(pickShown(titles, 'ring-king:2026-04', '2026-05-01')!.key, 'win:1')
+  // 持っていない称号を選んでいても自動
+  assert.equal(pickShown(titles, 'win:50', '2026-05-01')!.key, 'win:1')
+  assert.equal(pickShown(titles, 'play:1', '2026-05-01')!.key, 'play:1')
+  assert.equal(pickShown(titles, 'none', '2026-05-01'), null)
+  assert.equal(pickShown([], null, '2026-05-01'), null)
+})
+
+test('ネームプレートのキーの確認', () => {
+  assert.equal(isPlate('felt'), true)
+  assert.equal(isPlate('rainbow'), false)
+  assert.equal(isPlate(null), false)
+})
+
+
+test('手で渡した称号：ロイヤルフラッシュと特別賞。半券は渡した年月', () => {
+  const t = computeTitles(input({ manual: [
+    { id: 1, player_key: 'a', kind: 'royal', label: 'ロイヤルフラッシュ', on: '2026-11-03' },
+    { id: 2, player_key: 'a', kind: 'special', label: '運営MVP', on: '2026-12-01' },
+  ] }))
+  const list = t.get('a')!
+  assert.deepEqual(list.map((x) => x.label).sort(), ['ロイヤルフラッシュ', '運営MVP'].sort())
+  assert.deepEqual(list.find((x) => x.key === 'manual:1')!.ym, ['2026', '11'])
+})

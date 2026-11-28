@@ -123,13 +123,20 @@ export function validateDescription(value: unknown): Result<string | null | unde
 }
 
 // ブラインドの編集：1レベルの時間（1〜99分）と段階（[[SB, BB], ...]。1〜40段階、各 1〜1000000 の整数で BB は SB 以上）
-// levels が null なら標準の段階に戻す
-export function validateBlinds(body: Record<string, unknown>): Result<{ minutes: number; levels: [number, number][] | null }> {
+// levels が null なら標準の段階に戻す。スタートスタック（start_stack）は空なら未設定（null）、入れるなら 1〜10000000 の整数
+export function validateBlinds(body: Record<string, unknown>): Result<{ minutes: number; levels: [number, number][] | null; startStack: number | null }> {
   const minutes = Number(body.minutes)
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > MAX_BLIND_MINUTES) {
     return { ok: false, error: `1レベルの時間は1〜${MAX_BLIND_MINUTES}分の整数で入力してください` }
   }
-  if (body.levels === null) return { ok: true, value: { minutes, levels: null } }
+  let startStack: number | null = null
+  if (body.start_stack !== undefined && body.start_stack !== null && body.start_stack !== '') {
+    startStack = Number(body.start_stack)
+    if (!Number.isInteger(startStack) || startStack < 1 || startStack > 10000000) {
+      return { ok: false, error: 'スタートスタックは1〜10000000の整数で入力してください（なしなら空にします）' }
+    }
+  }
+  if (body.levels === null) return { ok: true, value: { minutes, levels: null, startStack } }
   if (!Array.isArray(body.levels) || body.levels.length < 1 || body.levels.length > 40) {
     return { ok: false, error: 'ブラインドは1〜40段階で入力してください' }
   }
@@ -142,5 +149,26 @@ export function validateBlinds(body: Record<string, unknown>): Result<{ minutes:
     if (bb < sb) return { ok: false, error: `レベル${i + 1}：BB は SB 以上にしてください` }
     levels.push([sb, bb])
   }
-  return { ok: true, value: { minutes, levels } }
+  return { ok: true, value: { minutes, levels, startStack } }
+}
+
+// 優勝・ファイナリストの称号に入れる大会名（10文字まで。空なら null＝大会名をそのまま使う、送られてこなければ undefined＝変えない）
+export const MAX_TITLE_NAME = 10
+export function validateTitleName(value: unknown): Result<string | null | undefined> {
+  if (value === undefined) return { ok: true, value: undefined }
+  if (value === null) return { ok: true, value: null }
+  if (typeof value !== 'string') return { ok: false, error: '称号に入れる大会名の形式が正しくありません' }
+  const text = value.replace(/\s+/g, ' ').trim()
+  if ([...text].length > MAX_TITLE_NAME) return { ok: false, error: `称号に入れる大会名は${MAX_TITLE_NAME}文字以内で入力してください` }
+  return { ok: true, value: text === '' ? null : text }
+}
+
+// 管理者が手で渡す特別賞の文字（1〜12文字）
+export const MAX_SPECIAL_LABEL = 12
+export function validateSpecialLabel(value: unknown): Result<string> {
+  if (typeof value !== 'string') return { ok: false, error: '称号の文字を入力してください' }
+  const text = value.replace(/\s+/g, ' ').trim()
+  if (text === '') return { ok: false, error: '称号の文字を入力してください' }
+  if ([...text].length > MAX_SPECIAL_LABEL) return { ok: false, error: `称号の文字は${MAX_SPECIAL_LABEL}文字以内で入力してください` }
+  return { ok: true, value: text }
 }

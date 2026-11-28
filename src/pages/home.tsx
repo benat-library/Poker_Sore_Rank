@@ -170,7 +170,10 @@ const HalfTop = ({ half, me }: { half: Half; me: string }) => {
     return (
       <li class={row.player_key === me ? 'half-top-row mine' : 'half-top-row'}>
         <span class={`rank-chip rank-${rank}`}>{rank}</span>
-        <span class="half-top-name">{row.user_name}</span>
+        <span class="half-top-name">
+          {'title' in row && row.title && <span class="tt-small half-top-title"><span data-tt={JSON.stringify(row.title)}></span></span>}
+          <span>{row.user_name}</span>
+        </span>
         <span class={`half-top-total ${amountClass(row.total)}`}>{formatAmount(row.total)}</span>
       </li>
     )
@@ -195,7 +198,10 @@ const ChampionBanner = ({ champion, me }: { champion: NonNullable<Champion>; me:
     </div>
     <ul class="champ-winners">
       {champion.winners.map((w) => (
-        <li class={w.player_key === me ? 'champ-name mine' : 'champ-name'}>{w.user_name}</li>
+        <li class={w.player_key === me ? 'champ-name mine' : 'champ-name'}>
+          {'title' in w && w.title && <span class="tt-small champ-title"><span data-tt={JSON.stringify(w.title)}></span></span>}
+          {w.user_name}
+        </li>
       ))}
     </ul>
     <div class={`champ-score ${amountClass(champion.total)}`}>

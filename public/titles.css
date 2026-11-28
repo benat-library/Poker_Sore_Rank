@@ -1,0 +1,205 @@
+/* 称号の札とネームプレート（描くのは titles.js）。見本：称号デザイン集（Claude の Artifact） */
+/* 文字を枠の真ん中に置く：line-height を 1 にして、titles.js が字の形の中心を枠の中心に合わせる */
+.tt-c { display: inline-block; line-height: 1; white-space: nowrap; }
+/* 縁取り文字（下に影の層、上に塗りの層） */
+.tt-t { position: relative; color: transparent; }
+.tt-t::before, .tt-t::after { content: attr(data-t); position: absolute; left: 0; top: 0; white-space: nowrap; }
+.tt-t::before { color: var(--stroke, transparent); -webkit-text-stroke: var(--sw, 0px) var(--stroke, transparent); text-shadow: 0 var(--drop, 1px) 0 var(--outline, transparent); }
+.tt-t::after { background: var(--tfill, linear-gradient(#fff, #fff)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tt-slot { display: inline-flex; max-width: 100%; }
+.tt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ========== カジノメタル（勝ちの段） ========== */
+.tt-tm { --h: 34px; --cc: calc(var(--h) * .34);
+  --cp: polygon(var(--cc) 0, calc(100% - var(--cc)) 0, 100% 50%, calc(100% - var(--cc)) 100%, var(--cc) 100%, 0 50%);
+  display: inline-flex; height: var(--h); padding: 1px; background: var(--edge, #120d04); clip-path: var(--cp); }
+.tt-tm-rim { display: flex; height: 100%; padding: 2px; background: var(--rim); clip-path: var(--cp); }
+.tt-tm-in { position: relative; display: flex; align-items: center; gap: calc(var(--h) * .22); height: 100%; padding: 0 calc(var(--h) * .55); background: var(--pat, linear-gradient(transparent, transparent)), var(--fill); clip-path: var(--cp); }
+.tt-tm-in::before { content: ""; position: absolute; inset: 0 0 52% 0; background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0)); pointer-events: none; }
+.tt-tm-coin { flex-shrink: 0; width: calc(var(--h) * .62); height: calc(var(--h) * .62); border-radius: 50%; background: var(--coin); display: grid; place-items: center; color: var(--coin-fg); box-shadow: inset 0 0 0 1px rgba(0,0,0,.35), inset 0 1.5px 0 rgba(255,255,255,.55); }
+.tt-tm-coin svg { width: 58%; height: 58%; fill: currentColor; }
+.tt-tm .tt-t { font-family: var(--f); font-size: calc(var(--h) * .46); letter-spacing: .1em; }
+.tt-tm-sub { font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: max(9px, calc(var(--h) * .24)); letter-spacing: .2em; color: var(--subc); padding-left: calc(var(--h) * .22); border-left: 1px solid var(--subc); }
+.tt-m-bronze { --f: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: linear-gradient(180deg, #f2cda2, #cf9356 48%, #a5642d 52%, #c98d56); --rim: linear-gradient(180deg, #6a3c15, #f0c79a 45%, #6a3c15); --edge: #2c1606; --tfill: linear-gradient(#3f2208, #3f2208); --outline: rgba(255,236,210,.6); --coin: radial-gradient(circle at 40% 35%, #f6d7b2, #b87439 70%, #7a4517); --coin-fg: #5a2f0c; --subc: #5a3414; }
+.tt-m-silver { --f: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: linear-gradient(180deg, #fff, #d5dae1 48%, #aeb6c2 52%, #dfe3e9); --rim: linear-gradient(180deg, #59606b, #f4f6f9 45%, #59606b); --edge: #1d2128; --tfill: linear-gradient(#232831, #232831); --outline: rgba(255,255,255,.75); --coin: radial-gradient(circle at 40% 35%, #fff, #b9c0ca 70%, #7e8794); --coin-fg: #b0001a; --subc: #4a525e; }
+.tt-m-green { --f: "Zen Antique", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: linear-gradient(180deg, #2f8a5a, #145a36 55%, #0b3a22); --pat: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px); --rim: linear-gradient(180deg, #5d6670, #f4f6f9 45%, #5d6670); --edge: #04190e; --stroke: #04190e; --sw: 2px; --outline: rgba(0,0,0,.4); --tfill: linear-gradient(#fff, #cfe0d6); --coin: radial-gradient(circle at 40% 35%, #fff, #b9c0ca 70%, #7e8794); --coin-fg: #145a36; --subc: #b5dcc4; }
+.tt-m-blue { --f: "Zen Antique", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: linear-gradient(180deg, #3477bd, #174582 55%, #0c2b57); --pat: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px); --rim: linear-gradient(180deg, #7a5004, #fff0b0 40%, #d4a017 60%, #7a5004); --edge: #07142a; --stroke: #061633; --sw: 2px; --outline: rgba(0,0,0,.4); --tfill: linear-gradient(#fff, #c4cfdd); --coin: radial-gradient(circle at 40% 35%, #fff3c4, #e0a614 65%, #8a5d05); --coin-fg: #174582; --subc: #a9c4e8; }
+.tt-m-king { --f: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: radial-gradient(ellipse at 30% 30%, #7b3fc7, #3e1781 60%, #24094f); --pat: radial-gradient(circle, rgba(255,226,140,.12) 1px, transparent 1.4px) 0 0 / 7px 7px; --rim: linear-gradient(180deg, #8a5d05, #fff0b0 40%, #d4a017 60%, #7a5004); --edge: #150530; --stroke: #1a0638; --sw: 2px; --outline: rgba(0,0,0,.45); --tfill: linear-gradient(#fff6d2, #f0c74a 55%, #b8820a); --coin: radial-gradient(circle at 40% 35%, #fff3c4, #e0a614 65%, #8a5d05); --coin-fg: #3e1781; --subc: #e6c76a; }
+.tt-m-crimson { --f: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: linear-gradient(180deg, #c8102e, #8a0018 55%, #55000e); --rim: linear-gradient(180deg, #7a5004, #fff0b0 40%, #d4a017 60%, #7a5004); --edge: #1a0004; --stroke: #2a0006; --sw: 2px; --outline: rgba(0,0,0,.45); --tfill: linear-gradient(#fff6d2, #f0c74a 55%, #b8820a); --coin: radial-gradient(circle at 40% 35%, #333, #0a0a0a 70%); --coin-fg: #f0c74a; --subc: #f1cf7a; }
+
+/* ========== 和の勝負札（参加の段） ========== */
+.tt-tw { --h: 34px; display: inline-flex; align-items: center; gap: calc(var(--h) * .26); height: var(--h); padding: 0 calc(var(--h) * .5) 0 calc(var(--h) * .14); border-radius: 2px;
+  background: var(--pat, linear-gradient(transparent, transparent)), var(--fill);
+  box-shadow: 0 0 0 1px var(--edge, #000), inset 0 0 0 2px var(--band), inset 0 0 0 3px var(--rule), 0 3px 6px rgba(0,0,0,.3); }
+.tt-tw-seal { flex-shrink: 0; width: calc(var(--h) * .72); height: calc(var(--h) * .72); display: grid; place-items: center; background: var(--seal, #c8102e); border-radius: 3px; transform: rotate(-4deg);
+  box-shadow: inset 0 0 0 1.5px var(--seal, #c8102e), inset 0 0 0 2.5px var(--seal-fg, #f7efe0); }
+.tt-tw-seal .tt-c { font-family: "Yuji Boku", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: calc(var(--h) * .44); color: var(--seal-fg, #f7efe0); }
+.tt-tw-txt { font-family: var(--f); font-size: calc(var(--h) * .56); color: var(--txt); letter-spacing: .12em; }
+.tt-w-paper { --f: "Yuji Mai", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: #f7f0e0; --pat: radial-gradient(rgba(130,95,40,.13) 1px, transparent 1.5px) 0 0 / 7px 7px; --band: #f7f0e0; --rule: #24335c; --edge: #24335c; --txt: #24335c; }
+.tt-w-indigo { --f: "Shippori Antique B1", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: #1c2e5a;
+  --pat: radial-gradient(circle at 50% 100%, #1c2e5a 0 3px, rgba(230,240,255,.3) 3px 4px, #1c2e5a 4px 6px, rgba(230,240,255,.3) 6px 7px, #1c2e5a 7px 9px, rgba(230,240,255,.3) 9px 10px, transparent 10px) 0 0 / 20px 10px, radial-gradient(circle at 50% 100%, #1c2e5a 0 3px, rgba(230,240,255,.3) 3px 4px, #1c2e5a 4px 6px, rgba(230,240,255,.3) 6px 7px, #1c2e5a 7px 9px, rgba(230,240,255,.3) 9px 10px, #1c2e5a 10px) 10px 5px / 20px 10px;
+  --band: #1c2e5a; --rule: #d9c48a; --edge: #0a1228; --txt: #f6eedb; }
+.tt-w-indigo .tt-tw-txt { text-shadow: 0 0 3px #1c2e5a, 0 0 6px #1c2e5a, 0 0 8px #1c2e5a; }
+.tt-w-vermilion { --f: "Yuji Boku", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: #c8102e; --pat: radial-gradient(rgba(0,0,0,.12) 1px, transparent 1.5px) 0 0 / 6px 6px; --band: #c8102e; --rule: #f4ecda; --edge: #4a0008; --txt: #f8efdc; --seal: #f4ecda; --seal-fg: #c8102e; }
+.tt-w-goldleaf { --f: "Yuji Syuku", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: linear-gradient(115deg, #f3d77e, #d6a52c 35%, #f6e09a 50%, #c9951f 70%, #edcf73); --pat: linear-gradient(90deg, rgba(120,80,0,.12) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(rgba(120,80,0,.12) 1px, transparent 1px) 0 0 / 14px 14px; --band: #e2b94a; --rule: #1a1208; --edge: #3d2a00; --txt: #1a1208; }
+.tt-w-sumi { --f: "Yuji Boku", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: linear-gradient(180deg, #1b1b1b, #080808); --pat: radial-gradient(rgba(232,193,78,.18) .8px, transparent 1.2px) 0 0 / 5px 7px; --band: #111; --rule: #d9b54e; --edge: #000; --txt: #ecca5e; }
+
+/* ========== 華やかリボン（偉業） ========== */
+.tt-rd { --h: 36px; position: relative; display: inline-flex; align-items: center; height: var(--h); margin-left: calc(var(--h) * .45); padding: 0 calc(var(--h) * .75) 0 calc(var(--h) * 1.2); isolation: isolate; }
+.tt-rd::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 2px solid transparent; border-radius: 22px 30px 24px 34px / 18px 20px 16px 22px;
+  background: radial-gradient(ellipse at 28% 0%, rgba(255,255,255,.38), transparent 55%) padding-box, linear-gradient(100deg, var(--c1), var(--c2) 55%, var(--c1)) padding-box, linear-gradient(180deg, #fff4cc, #e3b64a 45%, #9b6c12 70%, #f6dc8e) border-box;
+  box-shadow: 0 0 0 1px rgba(70,35,0,.55), 0 0 18px var(--glow), inset 0 0 14px rgba(255,255,255,.18); }
+.tt-rd::after { content: ""; position: absolute; left: 22%; right: -5px; top: -5px; bottom: 45%; z-index: -2; border: 1.5px solid rgba(255,226,160,.7); border-left-color: transparent; border-bottom-color: transparent; border-radius: 0 40px 0 0; }
+.tt-rd-swoosh { position: absolute; left: 8%; right: 30%; bottom: -5px; height: 50%; z-index: -2; border: 1.5px solid rgba(255,226,160,.55); border-top-color: transparent; border-right-color: transparent; border-radius: 0 0 0 40px; }
+.tt-rd-ico { position: absolute; left: calc(var(--h) * -.42); top: 50%; transform: translateY(-50%); width: calc(var(--h) * 1.3); height: calc(var(--h) * 1.3); }
+.tt-rd-ico svg { width: 100%; height: 100%; fill: url(#tt-g-gold); filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)) drop-shadow(0 0 5px rgba(255,214,130,.45)); }
+.tt-rd-txt { font-family: "Kaisei Tokumin", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 800; font-size: calc(var(--h) * .44); letter-spacing: .14em; color: #fff; text-shadow: 0 0 8px rgba(255,255,255,.35), 0 1px 2px rgba(0,0,0,.55); }
+.tt-rd-crimson { --c1: #5c0f26; --c2: #b02a48; --glow: rgba(255,90,120,.35); }
+.tt-rd-navy { --c1: #14244f; --c2: #34589f; --glow: rgba(110,150,255,.35); }
+.tt-rd-violet { --c1: #3b1a63; --c2: #8446bd; --glow: rgba(190,120,255,.38); }
+.tt-rd-teal { --c1: #0f3f45; --c2: #2b8790; --glow: rgba(90,220,220,.3); }
+.tt-rd-bronze { --c1: #5a2f1c; --c2: #b37a3c; --glow: rgba(255,200,110,.45); }
+.tt-rd-emerald { --c1: #0f3a2c; --c2: #2c8160; --glow: rgba(90,230,170,.3); }
+.tt-rd-rose { --c1: #5b1f3d; --c2: #b8577d; --glow: rgba(255,140,190,.35); }
+
+/* ========== プリズム（特別な3つ） ========== */
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.tt-rx { --h: 44px; display: inline-flex; height: var(--h); padding: 2.5px; border-radius: 10px;
+  background: conic-gradient(from var(--ang), var(--k1), var(--k2), var(--k3), var(--k4), var(--k1));
+  box-shadow: 0 0 18px var(--glow), 0 5px 12px rgba(0,0,0,.6); animation: holo 6s linear infinite; }
+@keyframes holo { to { --ang: 360deg; } }
+.tt-rx-in { position: relative; display: flex; align-items: center; gap: calc(var(--h) * .26); padding: 0 calc(var(--h) * .62) 0 calc(var(--h) * .3); border-radius: 8px; overflow: hidden;
+  background: repeating-linear-gradient(60deg, rgba(255,255,255,.045) 0 1px, transparent 1px 13px), repeating-linear-gradient(-60deg, rgba(255,255,255,.045) 0 1px, transparent 1px 13px), linear-gradient(135deg, #0b0b14, #1c1a33 50%, #0b0b14); }
+.tt-rx-in::before { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, var(--s1) 42%, var(--s2) 50%, var(--s3) 58%, transparent 70%); background-size: 260% 100%; mix-blend-mode: screen; opacity: .55; animation: sheen 5s ease-in-out infinite; pointer-events: none; }
+@keyframes sheen { 0% { background-position: 100% 0; } 60%, 100% { background-position: -60% 0; } }
+.tt-rx-gem { position: relative; width: calc(var(--h) * .62); height: calc(var(--h) * .62); flex-shrink: 0; }
+.tt-rx-gem svg { width: 100%; height: 100%; fill: url(#tt-g-holo); filter: drop-shadow(0 0 4px var(--glow)); }
+.tt-rx .tt-t { position: relative; font-family: "Murecho", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif; font-weight: 800; font-size: calc(var(--h) * .42); letter-spacing: .16em;
+  --tfill: linear-gradient(100deg, #fff 10%, var(--k2) 30%, #fff 50%, var(--k4) 70%, #fff 90%); --outline: var(--glow); --drop: 0px; }
+.tt-rx .tt-t::before { text-shadow: 0 0 10px var(--glow); color: rgba(255,255,255,.2); }
+.tt-x-ice { --k1: #6fe7ff; --k2: #9fb8ff; --k3: #e3f8ff; --k4: #7affd2; --glow: rgba(110,220,255,.55); --s1: rgba(120,220,255,.35); --s2: rgba(255,255,255,.4); --s3: rgba(150,255,210,.3); }
+.tt-x-gold { --k1: #ffd45a; --k2: #ffeeb0; --k3: #ff9f5a; --k4: #fff3c4; --glow: rgba(255,200,90,.55); --s1: rgba(255,210,120,.35); --s2: rgba(255,255,255,.4); --s3: rgba(255,170,120,.3); }
+.tt-x-rose { --k1: #ff7ac8; --k2: #c9a2ff; --k3: #ffd0e8; --k4: #ff9f9f; --glow: rgba(255,120,200,.5); --s1: rgba(255,140,210,.35); --s2: rgba(255,255,255,.4); --s3: rgba(200,160,255,.3); }
+
+/* ========== 刺繍ワッペン（続けて出る） ========== */
+.tt-rw { --h: 42px; display: inline-flex; height: var(--h); padding: 4px; border-radius: var(--rad, 999px); background: repeating-linear-gradient(70deg, var(--e1) 0 1.4px, var(--e2) 1.4px 2.8px); box-shadow: 0 2px 0 rgba(0,0,0,.25), 0 5px 8px rgba(0,0,0,.35); }
+.tt-rw-in { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 calc(var(--h) * .55) 0 calc(var(--h) * .28); border-radius: var(--rad, 999px);
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, rgba(0,0,0,.1) 0 1px, transparent 1px 3px), var(--fab); }
+.tt-rw-in::after { content: ""; position: absolute; inset: 2.5px; border: 1.5px dashed var(--stitch); border-radius: var(--rad, 999px); pointer-events: none; }
+.tt-rw-ico svg { width: calc(var(--h) * .5); height: calc(var(--h) * .5); display: block; fill: var(--th); filter: drop-shadow(0 1px 0 rgba(0,0,0,.4)); }
+.tt-rw .tt-t { font-family: "Yusei Magic", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif; font-size: calc(var(--h) * .44); letter-spacing: .06em;
+  --tfill: repeating-linear-gradient(115deg, var(--th) 0 1.2px, var(--th2) 1.2px 2.2px); --stroke: rgba(0,0,0,.45); --drop: 1.5px; }
+.tt-rw-red { --fab: #b3202c; --e1: #f1c84e; --e2: #b98c16; --th: #fff6d6; --th2: #f3dca0; --stitch: rgba(255,240,200,.55); }
+.tt-rw-navy { --fab: #1d2c5a; --e1: #f4f4f4; --e2: #c9cdd6; --th: #f6d86e; --th2: #d6b443; --stitch: rgba(255,255,255,.45); }
+.tt-rw-green { --fab: #2c6b3f; --e1: #f6ecd0; --e2: #d6c69b; --th: #fff7de; --th2: #e6d8ae; --stitch: rgba(255,250,230,.5); }
+.tt-rw-purple { --fab: #4b2370; --e1: #f1c84e; --e2: #b98c16; --th: #ffd96e; --th2: #e5b43c; --stitch: rgba(255,220,130,.5); }
+.tt-rw-khaki { --fab: #6b5a33; --e1: #3e2f16; --e2: #5a4522; --th: #f5ecd4; --th2: #d9cba7; --stitch: rgba(255,245,220,.5); }
+
+/* ========== ネオンサイン（月間1位の回数） ========== */
+.tt-rn { --h: 40px; display: inline-flex; align-items: center; gap: calc(var(--h) * .28); height: var(--h); padding: 0 calc(var(--h) * .55) 0 calc(var(--h) * .38); border-radius: calc(var(--h) * .24); background: rgba(8,6,14,.82); border: 2px solid var(--n); box-shadow: 0 0 4px var(--n), 0 0 14px var(--n), inset 0 0 6px var(--n); }
+.tt-rn svg { width: calc(var(--h) * .6); height: calc(var(--h) * .6); flex-shrink: 0; fill: none; stroke: var(--n2); stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 0 2px var(--n2)) drop-shadow(0 0 5px var(--n2)); }
+/* ネオン管は太さが一定の線なので、線の太さがそろった丸ゴシックにする */
+.tt-rn-txt { font-family: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif; font-weight: 500; font-size: calc(var(--h) * .5); letter-spacing: .14em; color: #fff; text-shadow: 0 0 1px #fff, 0 0 4px var(--n), 0 0 10px var(--n), 0 0 20px var(--n), 0 0 30px var(--n); }
+.tt-rn-pink { --n: #ff3fb4; --n2: #ffe14a; } .tt-rn-cyan { --n: #2ee6ff; --n2: #ff3fb4; } .tt-rn-yellow { --n: #ffd23a; --n2: #2ee6ff; }
+
+/* ========== ヴィンテージチケット（イベント・1on1） ========== */
+.tt-rt { --h: 46px; display: inline-flex; height: var(--h); max-width: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+.tt-rt-in { display: flex; height: 100%; min-width: 0; background: radial-gradient(rgba(120,90,40,.12) 1px, transparent 1.5px) 0 0 / 6px 6px, var(--paper);
+  -webkit-mask: radial-gradient(circle 6px at 0 50%, #0000 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, #0000 96%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 6px at 0 50%, #0000 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, #0000 96%, #000) right / 51% 100% no-repeat; }
+.tt-rt-stub { flex-shrink: 0; width: calc(var(--h) * 1.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-right: 1.6px dashed var(--ink); padding-left: 5px; color: var(--ink); }
+.tt-rt-y { font-family: "New Tegomin", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: max(11px, calc(var(--h) * .22)); letter-spacing: .08em; }
+.tt-rt-m { font-family: "New Tegomin", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: calc(var(--h) * .36); letter-spacing: .04em; }
+.tt-rt-main { position: relative; display: flex; align-items: center; min-width: 0; padding: 0 calc(var(--h) * .5) 0 calc(var(--h) * .36); }
+.tt-rt-main::before { content: ""; position: absolute; inset: 5px 10px 5px 6px; border: 1px solid var(--ink); opacity: .55; }
+.tt-rt-txt { font-family: "New Tegomin", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: calc(var(--h) * .38); color: var(--ink); letter-spacing: .12em; }
+.tt-rt-cream { --paper: #f3e6c8; --ink: #a81d2a; }
+.tt-rt-blue { --paper: #d6e2f0; --ink: #1d2c5a; }
+.tt-rt-gold { --paper: #ecd28a; --ink: #4a2a00; }
+.tt-rt-pink { --paper: #f4d8cf; --ink: #1f1a17; }
+.tt-rt-gray { --paper: #e4e1da; --ink: #2a2a2a; }
+.tt-rt-mint { --paper: #dcebd6; --ink: #1f5a37; --rot: 1.5deg; }
+
+/* ========== ドット絵（ネタ枠） ========== */
+.tt-rp { --u: 3px; display: inline-flex; padding: var(--u); background: #000;
+  clip-path: polygon(calc(var(--u)*2) 0, calc(100% - var(--u)*2) 0, calc(100% - var(--u)*2) var(--u), calc(100% - var(--u)) var(--u), calc(100% - var(--u)) calc(var(--u)*2), 100% calc(var(--u)*2), 100% calc(100% - var(--u)*2), calc(100% - var(--u)) calc(100% - var(--u)*2), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u)*2) calc(100% - var(--u)), calc(100% - var(--u)*2) 100%, calc(var(--u)*2) 100%, calc(var(--u)*2) calc(100% - var(--u)), var(--u) calc(100% - var(--u)), var(--u) calc(100% - var(--u)*2), 0 calc(100% - var(--u)*2), 0 calc(var(--u)*2), var(--u) calc(var(--u)*2), var(--u) var(--u), calc(var(--u)*2) var(--u)); }
+.tt-rp-w, .tt-rp-b { clip-path: polygon(var(--u) 0, calc(100% - var(--u)) 0, calc(100% - var(--u)) var(--u), 100% var(--u), 100% calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u)) 100%, var(--u) 100%, var(--u) calc(100% - var(--u)), 0 calc(100% - var(--u)), 0 var(--u), var(--u) var(--u)); }
+.tt-rp-w { display: flex; padding: var(--u); background: #fff; }
+.tt-rp-b { position: relative; display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 14px 0 10px; background: var(--bg); }
+.tt-rp-b::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: rgba(255,255,255,.18); }
+.tt-rp-ico { width: 18px; height: 18px; flex-shrink: 0; }
+.tt-rp-ico svg { width: 100%; height: 100%; display: block; }
+/* ドット書体はマス目の大きさ（16px）ちょうどで使うと、点がにじまない */
+.tt-rp-txt { font-family: "DotGothic16", monospace; font-size: 16px; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.55); letter-spacing: .04em; -webkit-font-smoothing: none; }
+.tt-rp-zombie { --bg: #7a1430; } .tt-rp-even { --bg: #4b2a8a; } .tt-rp-repdigit { --bg: #8a5a0a; } .tt-rp-seven { --bg: #146b78; }
+.tt-rp-so-close { --bg: #6b1d6b; } .tt-rp-welcome-back { --bg: #1d6b3a; } .tt-rp-first-out { --bg: #1c2a8a; } .tt-rp-night-owl { --bg: #2a3442; }
+
+/* ========== たすき（期間限定） ========== */
+.tt-sa { --h: 36px; display: inline-flex; height: var(--h); filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+.tt-sa-in { display: flex; align-items: center; gap: calc(var(--h) * .24); height: 100%; padding: 0 calc(var(--h) * .85) 0 calc(var(--h) * .45);
+  background: linear-gradient(180deg, transparent 0 3px, var(--gl) 3px 4.5px, transparent 4.5px calc(100% - 4.5px), var(--gl) calc(100% - 4.5px) calc(100% - 3px), transparent calc(100% - 3px)),
+    repeating-linear-gradient(180deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 45%, rgba(0,0,0,.3)), var(--fill);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--h) * .38) 50%, 100% 100%, 0 100%, calc(var(--h) * .22) 50%); }
+.tt-sa-med { flex-shrink: 0; width: calc(var(--h) * .64); height: calc(var(--h) * .64); border-radius: 50%; display: grid; place-items: center; color: var(--fill);
+  background: radial-gradient(circle at 40% 35%, #fff3c4, #e0a614 65%, #8a5d05); box-shadow: inset 0 0 0 1px rgba(0,0,0,.3); }
+.tt-sa-med svg { width: 60%; height: 60%; fill: currentColor; }
+/* 金の箔押し：細い線と太い線の差が大きい明朝に、金のグラデーションと暗い影を付ける */
+.tt-sa-txt { font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 800; font-size: calc(var(--h) * .44); letter-spacing: .1em;
+  --tfill: linear-gradient(180deg, #fff6d2, #f3c94f 55%, #c38c12); --outline: rgba(40,0,6,.7); --drop: 1px; }
+.tt-sa-crimson { --fill: #9e0f25; --gl: #f0c450; } .tt-sa-royal { --fill: #1f3b8a; --gl: #f0c450; }
+
+
+/* 期限切れ（期間限定の称号）は薄く */
+.tt-expired { opacity: .45; filter: grayscale(.6); }
+
+/* ========== ネームプレート（単色） ========== */
+/* 文字と Score の色は、暗い板と明るい板で切り替える（--nm：名前、--rk：順位、--plus・--minus：Score） */
+.tt-np { --cut: 8px; background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 50%), var(--bg); box-shadow: inset 0 0 0 1.5px var(--rim); }
+.tt-np.tt-dark { --nm: #fff; --rk: rgba(255,255,255,.75); --plus: #7cf0b0; --minus: #ffa3a3; --rim: rgba(255,255,255,.22); }
+.tt-np.tt-light { --nm: #1f2328; --rk: rgba(0,0,0,.55); --plus: #0f6b33; --minus: #b4141c; --rim: rgba(255,255,255,.7); }
+.tt-np-felt { --bg: linear-gradient(100deg, #14714b, #0b4a32); }
+.tt-np-enji { --bg: linear-gradient(100deg, #8e1a30, #5a0d1c); }
+.tt-np-ai { --bg: linear-gradient(100deg, #26407d, #14213f); }
+.tt-np-sumi { --bg: linear-gradient(100deg, #3a3a40, #141416); }
+.tt-np-shikon { --bg: linear-gradient(100deg, #4b2a7a, #25143f); }
+.tt-np-seiji { --bg: linear-gradient(100deg, #1d7272, #0d3f40); }
+.tt-np-yuyake { --bg: linear-gradient(100deg, #d9602e, #a3243c); }
+.tt-np-yozora { --bg: linear-gradient(100deg, #1b2a6b, #5a2a7a); }
+.tt-np-kin { --bg: linear-gradient(100deg, #f6e3a0, #d9b44a); }
+.tt-np-gin { --bg: linear-gradient(100deg, #f4f6f8, #c4cad3); }
+.tt-np-sakura { --bg: linear-gradient(100deg, #fde6eb, #f2b4c3); }
+.tt-np-wakakusa { --bg: linear-gradient(100deg, #eaf5d6, #bfdc93); }
+/* 角を少し切った板（順位表の行以外で使う） */
+.tt-np-cut { clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+
+/* ========== 小さく出すとき（順位表など。文字が 11px 以上になる大きさ） ========== */
+.tt-small .tt-tm { --h: 26px; } .tt-small .tt-tm-sub { display: none; }
+.tt-small .tt-tw { --h: 26px; }
+.tt-small .tt-rd { --h: 26px; }
+.tt-small .tt-rx { --h: 28px; padding: 2px; }
+.tt-small .tt-rw { --h: 28px; padding: 3px; }
+.tt-small .tt-rn { --h: 26px; border-width: 1.5px; }
+.tt-small .tt-rp { --u: 2px; } .tt-small .tt-rp-b { height: 22px; padding: 0 9px 0 7px; gap: 6px; } .tt-small .tt-rp-ico { width: 14px; height: 14px; }
+.tt-small .tt-rt { --h: 36px; } .tt-small .tt-rt-main::before { inset: 4px 8px 4px 5px; }
+.tt-small .tt-sa { --h: 28px; }
+
+@media (prefers-reduced-motion: reduce) { .tt-rx, .tt-rx-in::before { animation: none; } }
+
+/* ========== 称号のお知らせ（ポップ） ========== */
+.tt-pop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: rgba(6, 10, 8, .72); }
+.tt-pop-card {
+  width: min(100%, 380px); max-height: 85vh; overflow-y: auto; padding: 22px 18px 18px; border-radius: 16px; text-align: center; color: #f6f1e4;
+  background: radial-gradient(ellipse at 50% 0%, rgba(240, 196, 80, .22), transparent 60%), linear-gradient(180deg, #1d1a24, #121016);
+  box-shadow: 0 0 0 1.5px rgba(240, 196, 80, .7), 0 20px 50px rgba(0, 0, 0, .6);
+  animation: tt-pop-in .35s cubic-bezier(.2, .9, .3, 1.2);
+}
+@keyframes tt-pop-in { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.tt-pop-eyebrow { margin: 0; font-size: .7rem; letter-spacing: .3em; color: #f0c450; font-weight: 800; }
+.tt-pop-heading { margin: 4px 0 10px; font-size: 1.3rem; color: #fff; }
+.tt-pop-lead { margin: 0 0 12px; font-size: .85rem; color: #cfc8b8; }
+.tt-pop-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 14px; }
+.tt-pop-item { display: grid; justify-items: center; gap: 6px; padding: 12px 8px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.tt-pop-cond { margin: 0; font-size: .8rem; color: #cfc8b8; }
+.tt-pop-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .tt-pop-card { animation: none; } }

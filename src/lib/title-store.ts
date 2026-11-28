@@ -1,0 +1,263 @@
+// 称号の計算結果の保存と読み出し（計算そのものは titles.ts）
+// ・記録が変わる操作のあと（index.tsx のミドルウェア）に、全員分を作り直す（達成したらすぐ付く）
+// ・月間リング・半期が確定した日を過ぎたら、もう一度作り直す（月間王者・皆勤などは確定で決まるため。月1回）
+// ・念のため週1回も作り直す（index.tsx の scheduled）
+// ・作り直しは「始めたときの title_state.version」と同じときだけ書き込む。途中で別の変更が入ったら、
+//   その変更のあとの作り直しに任せて、古い計算では上書きしない
+import { PLAYER_KEY, EVENT_KEY, ENTRY_KEY } from './keys'
+import { START_CHIPS } from './rules'
+import { closedOnOf, lastDayOf, latestClosedPeriod, termClosed, termOf, termRange, todayJst } from './period'
+import { computeTitles, pickShown, usable, type Title, type TitleInput, type RingInfo, type TermInfo } from './titles'
+
+// 次の月（YYYY-MM）
+function nextMonth(period: string): string {
+  const [y, m] = period.split('-').map(Number)
+  return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7)
+}
+
+// 次の半期（例：2026-1 → 2026-2、2026-2 → 2027-1）
+function nextTerm(term: string): string {
+  const [y, h] = term.split('-').map(Number)
+  return h === 1 ? `${y}-2` : `${y + 1}-1`
+}
+
+// 計算に使う記録を DB から集める（削除済みのリング・記録・大会は除く）
+export async function loadTitleInput(db: D1Database, today: string): Promise<TitleInput> {
+  const [days, rings, events, tourEntries, tourMatches, lateNight, manual] = await db.batch([
+    // 月間リングの1戦（同じ日に複数行あれば合計。Rebuy は全行に入っているときだけ、最終チップは1行のときだけ使う）
+    db.prepare(
+      `SELECT s.ranking_id, r.period, s.played_on, ${PLAYER_KEY} AS player_key, SUM(s.amount) AS amount,
+         CASE WHEN COUNT(s.rebuys) = COUNT(*) THEN SUM(s.rebuys) END AS rebuys,
+         CASE WHEN COUNT(*) = 1 THEN MAX(s.final_chips) END AS final_chips
+       FROM scores s JOIN rankings r ON r.id = s.ranking_id
+       WHERE r.kind = 'monthly' AND r.deleted_at IS NULL AND r.period IS NOT NULL AND s.deleted_at IS NULL
+       GROUP BY s.ranking_id, s.played_on, player_key`
+    ),
+    db.prepare("SELECT id, period FROM rankings WHERE kind = 'monthly' AND deleted_at IS NULL AND period IS NOT NULL"),
+    // 始まったイベントの参加（順位が付いていない人も含む）
+    db.prepare(
+      `SELECT r.id, COALESCE(r.title_name, r.name) AS name, COALESCE(r.held_on, substr(r.created_at, 1, 10)) AS date, r.event_status AS status,
+         ${EVENT_KEY} AS player_key, er.place, (SELECT COUNT(*) FROM event_entries x WHERE x.ranking_id = r.id) AS players
+       FROM event_entries er JOIN rankings r ON r.id = er.ranking_id
+       WHERE r.kind = 'event' AND r.deleted_at IS NULL AND r.event_status IN ('running', 'finished')`
+    ),
+    // 組み合わせを作ったあとの 1on1 トーナメントの参加と対戦
+    db.prepare(
+      `SELECT t.id, COALESCE(t.title_name, t.name) AS name, COALESCE(t.held_on, substr(t.created_at, 1, 10)) AS date, t.status, e.id AS entry_id, ${ENTRY_KEY} AS player_key
+       FROM tournament_entries e JOIN tournaments t ON t.id = e.tournament_id
+       WHERE t.deleted_at IS NULL AND t.status <> 'entry'`
+    ),
+    db.prepare(
+      `SELECT m.tournament_id, m.round, m.player1_entry_id, m.player2_entry_id, m.winner_entry_id
+       FROM tournament_matches m JOIN tournaments t ON t.id = m.tournament_id
+       WHERE t.deleted_at IS NULL AND t.status <> 'entry'`
+    ),
+    // 深夜2〜5時（日本時間）に、本人が自分で入力した記録（created_at は UTC）
+    db.prepare(
+      `SELECT ${PLAYER_KEY} AS player_key, MIN(substr(datetime(s.created_at, '+9 hours'), 1, 10)) AS "on"
+       FROM scores s JOIN rankings r ON r.id = s.ranking_id
+       WHERE r.kind = 'monthly' AND r.deleted_at IS NULL AND s.deleted_at IS NULL
+         AND s.created_by IS NOT NULL AND s.created_by = s.discord_id
+         AND CAST(strftime('%H', s.created_at, '+9 hours') AS INTEGER) BETWEEN 2 AND 4
+       GROUP BY player_key`
+    ),
+    // 管理者が手で渡した称号（取り消したものは除く）
+    db.prepare('SELECT id, discord_id AS player_key, kind, label, given_on AS "on" FROM manual_titles WHERE deleted_at IS NULL'),
+  ])
+
+  // 月間リングの確定と、月間王者の称号を使える期間（確定した日〜翌月末）
+  const cutoff = latestClosedPeriod(today)
+  const ringList = (rings.results as { id: number; period: string }[]).map(
+    (r): RingInfo => ({ id: r.id, period: r.period, closed: r.period <= cutoff, closed_on: closedOnOf(r.period), valid_to: lastDayOf(nextMonth(r.period)) })
+  )
+
+  // 半期の確定と、半期王者の称号を使える期間（確定した日〜次の半期の末）
+  const terms = new Map<string, string[]>()
+  for (const r of ringList) terms.set(termOf(r.period), [...(terms.get(termOf(r.period)) ?? []), r.period])
+  const termList = [...terms].map(([term, periods]): TermInfo => {
+    const [y, h] = term.split('-')
+    return {
+      term,
+      label: `${y}${h === '1' ? '前期' : '後期'}`,
+      periods,
+      closed: termClosed(term, today),
+      closed_on: closedOnOf(termRange(term).to),
+      valid_to: lastDayOf(termRange(nextTerm(term)).to),
+    }
+  })
+
+  return {
+    days: days.results as TitleInput['days'],
+    rings: ringList,
+    terms: termList,
+    events: events.results as TitleInput['events'],
+    tourEntries: tourEntries.results as TitleInput['tourEntries'],
+    tourMatches: tourMatches.results as TitleInput['tourMatches'],
+    lateNight: lateNight.results as TitleInput['lateNight'],
+    manual: manual.results as TitleInput['manual'],
+    startChips: START_CHIPS,
+  }
+}
+
+// 記録が変わったことを知らせる（version を1つ増やす）
+export async function bumpTitleVersion(db: D1Database) {
+  await db.prepare('UPDATE title_state SET version = version + 1 WHERE id = 1').run()
+}
+
+// 全員分の称号を作り直す。変わった人の行だけ書き込む
+export async function rebuildTitles(db: D1Database, today = todayJst()) {
+  const state = await db.prepare('SELECT version, built_on FROM title_state WHERE id = 1').first<{ version: number; built_on: string }>()
+  if (!state) return
+  const version = state.version
+  const [input, current, users] = await Promise.all([
+    loadTitleInput(db, today),
+    db.prepare('SELECT player_key, titles FROM player_titles').all<{ player_key: string; titles: string }>(),
+    db.prepare('SELECT discord_id, username FROM users').all<{ discord_id: string; username: string }>(),
+  ])
+  const next = new Map([...computeTitles(input)].map(([key, list]) => [key, JSON.stringify(list)]))
+  const old = new Map(current.results.map((r) => [r.player_key, r.titles]))
+
+  // 変わった人・いなくなった人をまとめる
+  const changed: Record<string, string> = {}
+  for (const [key, json] of next) if (old.get(key) !== json) changed[key] = json
+  const removed = [...old.keys()].filter((key) => !next.has(key))
+
+  // 操作履歴に残す「称号を手に入れた・外れた」（人ごとに、前の一覧と今の一覧をくらべる）
+  // いちばん最初の作り直しだけは、全員の今ある称号が一度に増えるので、1行のまとめにする
+  const userName = new Map(users.results.map((u) => [u.discord_id, u.username]))
+  const nameOf = (key: string) => (key.startsWith('name:') ? key.slice(5) : userName.get(key) ?? key)
+  const logs: { action: string; before: string | null; after: string | null }[] = []
+  if (state.built_on === '') {
+    const total = [...next.values()].reduce((n, json) => n + parseTitles(json).length, 0)
+    logs.push({ action: 'create', before: null, after: JSON.stringify({ auto: true, intro: true, players: next.size, titles: total }) })
+  } else {
+    for (const key of new Set([...Object.keys(changed), ...removed])) {
+      const before = parseTitles(old.get(key) ?? '[]')
+      const after = parseTitles(next.get(key) ?? '[]')
+      const had = new Set(before.map((t) => t.key))
+      const has = new Set(after.map((t) => t.key))
+      for (const t of after) if (!had.has(t.key)) logs.push({ action: 'create', before: null, after: JSON.stringify({ auto: true, user: nameOf(key), key: t.key, label: t.label, cond: t.cond }) })
+      for (const t of before) if (!has.has(t.key)) logs.push({ action: 'delete', before: JSON.stringify({ auto: true, user: nameOf(key), key: t.key, label: t.label, cond: t.cond }), after: null })
+    }
+  }
+
+  // 書き込みは、人数によらず3件の命令にまとめる（Cloudflare の無料プランは、1回の処理で DB に送れる命令が50件まで）
+  // どの命令も、version が始めたときのままのときだけ書き込む（WHERE で確かめる。1つの batch は全部成功か全部失敗）
+  const sameVersion = 'EXISTS (SELECT 1 FROM title_state WHERE id = 1 AND version = ?)'
+  const now = new Date().toISOString()
+  await db.batch([
+    db.prepare(
+      `INSERT INTO player_titles (player_key, titles, updated_at)
+       SELECT j.key, j.value, ? FROM json_each(?) j WHERE ${sameVersion}
+       ON CONFLICT(player_key) DO UPDATE SET titles = excluded.titles, updated_at = excluded.updated_at`
+    ).bind(now, JSON.stringify(changed), version),
+    db.prepare(`DELETE FROM player_titles WHERE player_key IN (SELECT value FROM json_each(?)) AND ${sameVersion}`).bind(JSON.stringify(removed), version),
+    // 操作履歴（操作した人は「自動」）
+    db.prepare(
+      `INSERT INTO audit_logs (actor_discord_id, action, target_type, target_id, before_json, after_json, created_at)
+       SELECT '自動', json_extract(j.value, '$.action'), 'title', NULL, json_extract(j.value, '$.before'), json_extract(j.value, '$.after'), ?
+       FROM json_each(?) j WHERE ${sameVersion}`
+    ).bind(now, JSON.stringify(logs), version),
+    db.prepare('UPDATE title_state SET built_on = ? WHERE id = 1 AND version = ?').bind(today, version),
+  ])
+}
+
+// 記録が変わったあとの作り直し（version を増やしてから作り直す）
+export async function refreshTitlesAfterWrite(db: D1Database) {
+  await bumpTitleVersion(db)
+  await rebuildTitles(db)
+}
+
+export type ShownTitle = { title: Title | null; plate: string | null }
+
+// 表示用：全員分の「表示する称号」と「ネームプレート」。最後の作り直しのあとに月間リングが確定していたら、作り直しを予約する（schedule に渡す）
+export async function loadShownTitles(db: D1Database, schedule?: (task: Promise<unknown>) => void, today = todayJst()) {
+  const [titles, users, state] = await db.batch([
+    db.prepare('SELECT player_key, titles FROM player_titles'),
+    db.prepare('SELECT discord_id, shown_title, plate FROM users WHERE shown_title IS NOT NULL OR plate IS NOT NULL'),
+    db.prepare('SELECT built_on FROM title_state WHERE id = 1'),
+  ])
+  const builtOn = (state.results[0] as { built_on: string } | undefined)?.built_on ?? ''
+  // 直近の確定日（月間リングは翌月4日に確定。半期の確定も、最後の月の確定と同じ日）
+  const lastClosed = closedOnOf(latestClosedPeriod(today))
+  if (builtOn < lastClosed && schedule) schedule(rebuildTitles(db, today))
+
+  const choice = new Map((users.results as { discord_id: string; shown_title: string | null; plate: string | null }[]).map((u) => [u.discord_id, u]))
+  const map = new Map<string, ShownTitle>()
+  for (const row of titles.results as { player_key: string; titles: string }[]) {
+    const pick = choice.get(row.player_key)
+    map.set(row.player_key, { title: pickShown(parseTitles(row.titles), pick?.shown_title ?? null, today), plate: pick?.plate ?? null })
+  }
+  // 称号はないがプレートは選んでいる人
+  for (const [key, u] of choice) if (!map.has(key) && u.plate) map.set(key, { title: null, plate: u.plate })
+  return map
+}
+
+// 1人分：持っている称号すべて（今使えるか付き）と、選んでいる表示
+export async function loadPlayerTitles(db: D1Database, playerKey: string, today = todayJst()) {
+  const [titles, user] = await db.batch([
+    db.prepare('SELECT titles FROM player_titles WHERE player_key = ?').bind(playerKey),
+    db.prepare('SELECT shown_title, plate FROM users WHERE discord_id = ?').bind(playerKey),
+  ])
+  const list = parseTitles((titles.results[0] as { titles: string } | undefined)?.titles ?? '[]')
+  const u = user.results[0] as { shown_title: string | null; plate: string | null } | undefined
+  const choice = u?.shown_title ?? null
+  return {
+    titles: list.map((t) => ({ ...t, usable: usable(t, today) })),
+    choice,
+    plate: u?.plate ?? null,
+    shown: pickShown(list, choice, today),
+  }
+}
+
+// 保存した JSON を読む（壊れていたら空）
+function parseTitles(json: string): Title[] {
+  try {
+    const list = JSON.parse(json)
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
+}
+
+// 行（player_key を持つもの）に、表示する称号とネームプレートを足す
+export function withTitles<T extends { player_key: string }>(rows: T[], shown: Map<string, ShownTitle>) {
+  return rows.map((row) => ({ ...row, title: shown.get(row.player_key)?.title ?? null, plate: shown.get(row.player_key)?.plate ?? null }))
+}
+
+// ---- 称号のお知らせ（ポップ） ----
+
+// その人にまだ見せていない「手に入れた称号」と「外れた称号」
+// intro：これまで一度も見せていない（称号の機能が始まって最初）。snapshot：今の称号のキー（見たと伝えるときに送り返してもらう）
+export async function loadTitleNews(db: D1Database, discordId: string) {
+  const [titles, user] = await db.batch([
+    db.prepare('SELECT titles FROM player_titles WHERE player_key = ?').bind(discordId),
+    db.prepare('SELECT title_seen FROM users WHERE discord_id = ?').bind(discordId),
+  ])
+  const current = parseTitles((titles.results[0] as { titles: string } | undefined)?.titles ?? '[]')
+  const seenJson = (user.results[0] as { title_seen: string | null } | undefined)?.title_seen ?? null
+  const snapshot = current.map((t) => t.key)
+  if (seenJson === null) {
+    // まだ称号がない人は、お知らせなしで「見た」ことにしておく（次に取った称号は、ふつうのお知らせで出す）
+    if (current.length === 0) await db.prepare("UPDATE users SET title_seen = '[]' WHERE discord_id = ?").bind(discordId).run()
+    return { intro: true, gained: current, lost: [] as Title[], snapshot }
+  }
+  const seen = parseTitles(seenJson)
+  const seenKeys = new Set(seen.map((t) => t.key))
+  const nowKeys = new Set(snapshot)
+  return {
+    intro: false,
+    gained: current.filter((t) => !seenKeys.has(t.key)),
+    lost: seen.filter((t) => !nowKeys.has(t.key)),
+    snapshot,
+  }
+}
+
+// お知らせを見た：見せた時点の称号（snapshot のキー）を「見た」として残す
+// 見せたあとに増えた称号はキーに入っていないので、次のお知らせで出る
+export async function saveTitleSeen(db: D1Database, discordId: string, keys: string[]) {
+  const row = await db.prepare('SELECT titles FROM player_titles WHERE player_key = ?').bind(discordId).first<{ titles: string }>()
+  const shown = new Set(keys)
+  const seen = parseTitles(row?.titles ?? '[]').filter((t) => shown.has(t.key))
+  await db.prepare('UPDATE users SET title_seen = ? WHERE discord_id = ?').bind(JSON.stringify(seen), discordId).run()
+}

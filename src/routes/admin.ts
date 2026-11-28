@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateUserName } from '../lib/validation'
+import { validatePlayedOn, validateSpecialLabel, validateUserName } from '../lib/validation'
 import { auditStmt } from '../lib/audit'
 import { PLAYER_KEY } from './scores'
 
@@ -165,6 +165,67 @@ admin.get('/users/check', async (c) => {
   if (!name.ok) return errorJson(c, 400, name.error)
   const row = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE username = ?').bind(name.value).first<{ n: number }>()
   return c.json({ name: name.value, count: row?.n ?? 0 })
+})
+
+// ---- 管理者が手で渡す称号（ロイヤルフラッシュ・特別賞） ----
+
+// 渡した称号の一覧（取り消したものは除く。新しい順）
+admin.get('/titles', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT m.id, m.discord_id, u.username, m.kind, m.label, m.given_on
+     FROM manual_titles m JOIN users u ON u.discord_id = m.discord_id
+     WHERE m.deleted_at IS NULL ORDER BY m.given_on DESC, m.id DESC`
+  ).all()
+  return c.json(results)
+})
+
+// 称号を渡す。kind：royal（ロイヤルフラッシュ）／special（特別賞。label が称号の文字）。given_on：渡した日
+admin.post('/titles', async (c) => {
+  const body = await readJson(c)
+  if (!body) return errorJson(c, 400, 'リクエストの形式が正しくありません')
+  if (typeof body.discord_id !== 'string') return errorJson(c, 400, '渡す部員を選んでください')
+  const user = await c.env.DB.prepare('SELECT discord_id, username FROM users WHERE discord_id = ?')
+    .bind(body.discord_id)
+    .first<{ discord_id: string; username: string }>()
+  if (!user) return errorJson(c, 400, '渡す部員が見つかりません')
+  if (body.kind !== 'royal' && body.kind !== 'special') return errorJson(c, 400, '称号の種類を選んでください')
+  let label = 'ロイヤルフラッシュ'
+  if (body.kind === 'special') {
+    const l = validateSpecialLabel(body.label)
+    if (!l.ok) return errorJson(c, 400, l.error)
+    label = l.value
+  }
+  const day = validatePlayedOn(body.given_on)
+  if (!day.ok) return errorJson(c, 400, '渡した日の形式が正しくありません')
+
+  const actor = c.get('user').discord_id
+  const now = new Date().toISOString()
+  const after = { user: user.username, discord_id: user.discord_id, kind: body.kind, label, given_on: day.value }
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO manual_titles (discord_id, kind, label, given_on, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(user.discord_id, body.kind, label, day.value, actor, now),
+    auditStmt(c.env.DB, actor, 'create', 'title', null, null, after),
+  ])
+  return c.json({ ok: true, ...after })
+})
+
+// 渡した称号を取り消す（論理削除）
+admin.delete('/titles/:id', async (c) => {
+  const id = parseId(c.req.param('id'))
+  if (id === null) return errorJson(c, 400, '称号のIDが正しくありません')
+  const row = await c.env.DB.prepare(
+    `SELECT m.id, m.discord_id, u.username, m.kind, m.label, m.given_on FROM manual_titles m JOIN users u ON u.discord_id = m.discord_id
+     WHERE m.id = ? AND m.deleted_at IS NULL`
+  )
+    .bind(id)
+    .first<{ id: number; discord_id: string; username: string; kind: string; label: string; given_on: string }>()
+  if (!row) return errorJson(c, 404, 'その称号は見つかりません')
+  const actor = c.get('user').discord_id
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE manual_titles SET deleted_at = ?, deleted_by = ? WHERE id = ?').bind(new Date().toISOString(), actor, id),
+    auditStmt(c.env.DB, actor, 'delete', 'title', id, { user: row.username, discord_id: row.discord_id, kind: row.kind, label: row.label, given_on: row.given_on }, null),
+  ])
+  return c.json({ ok: true })
 })
 
 export default admin

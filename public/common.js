@@ -37,7 +37,10 @@ async function request(method, path, body) {
 // APIを呼び出し、結果のJSONを返す
 async function api(method, path, body) {
   const res = await request(method, path, body);
-  return res.json();
+  const data = await res.json();
+  // 記録を変える操作のあとは、手に入れた称号がないか確かめる（称号の設定・お知らせの操作は除く）
+  if (method !== 'GET' && !path.startsWith('/api/titles') && window.Titles) window.Titles.checkNews();
+  return data;
 }
 
 // ファイルを取得し、指定したファイル名で保存する
@@ -272,6 +275,7 @@ function fillInfoForm(info) {
   document.getElementById('info-capacity').value = info.capacity ?? '';
   const desc = document.getElementById('info-description');
   if (desc) desc.value = info.description || '';
+  document.getElementById('info-title-name').value = info.title_name || '';
 }
 
 // ---- ブラインドストラクチャー（イベント・トーナメント共通） ----
@@ -280,10 +284,15 @@ let blindDirty = false;
 function showBlinds(info) {
   if (!document.getElementById('blind-body')) return;
   document.getElementById('blind-minutes').textContent = String(info.blind_minutes);
+  // スタートスタックは設定してあるときだけ右端に出す
+  const hasStack = info.start_stack !== null && info.start_stack !== undefined;
+  document.getElementById('blind-stack-wrap').hidden = !hasStack;
+  document.getElementById('blind-stack').textContent = hasStack ? info.start_stack.toLocaleString('ja-JP') : '';
   document.getElementById('blind-body').replaceChildren(...info.blind_levels.map(([sb, bb], i) =>
     el('tr', null, el('td', { class: 'col-rank' }, i + 1), el('td', { class: 'blind-amount' }, `${sb} / ${bb}`))));
   if (blindDirty) return;
   document.getElementById('blind-minutes-input').value = String(info.blind_minutes);
+  document.getElementById('blind-stack-input').value = hasStack ? String(info.start_stack) : '';
   document.getElementById('blind-rows').replaceChildren(...info.blind_levels.map(([sb, bb]) => blindRow(sb, bb)));
   numberBlindRows();
 }
@@ -320,6 +329,9 @@ function bindBlindForm(path, done) {
   const minutesInput = document.getElementById('blind-minutes-input');
   keepDigitsOnly(minutesInput);
   minutesInput.addEventListener('input', () => { blindDirty = true; });
+  const stackInput = document.getElementById('blind-stack-input');
+  keepDigitsOnly(stackInput);
+  stackInput.addEventListener('input', () => { blindDirty = true; });
   // 追加する行は、最後の行の2倍を仮に入れておく（直して使う）
   document.getElementById('blind-add').addEventListener('click', () => {
     const last = [...rows.querySelectorAll('.blind-row')].pop();
@@ -330,7 +342,8 @@ function bindBlindForm(path, done) {
   });
   const save = async (levels, message) => {
     try {
-      await api('PUT', path, { minutes: Number(document.getElementById('blind-minutes-input').value), levels });
+      const stack = stackInput.value.trim();
+      await api('PUT', path, { minutes: Number(document.getElementById('blind-minutes-input').value), levels, start_stack: stack === '' ? null : Number(stack) });
       blindDirty = false;
       showMessage(message);
       done();
@@ -339,7 +352,7 @@ function bindBlindForm(path, done) {
     }
   };
   document.getElementById('blind-reset').addEventListener('click', () => {
-    if (confirm('ブラインドの段階を標準に戻しますか？（1レベルの時間は、今選んでいる時間で保存します）')) save(null, '標準に戻しました');
+    if (confirm('ブラインドの段階を標準に戻しますか？（1レベルの時間とスタートスタックは、今入っている内容で保存します）')) save(null, '標準に戻しました');
   });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -365,6 +378,7 @@ function bindInfoForm(path, done) {
         capacity: document.getElementById('info-capacity').value,
         // 説明文の欄があるとき（イベント）だけ送る
         ...(desc ? { description: desc.value } : {}),
+        title_name: document.getElementById('info-title-name').value,
       });
       showMessage('保存しました');
       form.closest('details').open = false;

@@ -19,6 +19,7 @@ async function loadStats() {
     template.innerHTML = await res.text();
     bodyEl.replaceChildren(template.content);
     paginateBody();
+    Titles.hydrate(bodyEl);
   } catch (e) {
     showMessage(e.message, true);
   }
@@ -33,3 +34,23 @@ document.addEventListener('adminmodechange', () => {
 });
 
 paginateBody();
+
+// 称号とネームプレートを選ぶ（自分のマイページだけに出る欄）。保存したら成績の部分を作り直して、名前の上の表示も変える
+async function saveTitleSettings(change) {
+  try {
+    await api('PUT', '/api/titles/me', change);
+    await loadStats();
+    showMessage('保存しました');
+  } catch (e) {
+    showMessage(e.message, true);
+  }
+}
+bodyEl.addEventListener('click', (event) => {
+  const choice = event.target.closest('[data-choice]');
+  if (choice && !choice.disabled) {
+    saveTitleSettings({ shown_title: choice.dataset.choice || null });
+    return;
+  }
+  const plate = event.target.closest('[data-plate]');
+  if (plate) saveTitleSettings({ plate: plate.dataset.plate || null });
+});

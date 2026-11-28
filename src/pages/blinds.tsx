@@ -8,7 +8,13 @@ export const BlindStructure = () => (
     </summary>
     <div class="card table-card">
       <p class="blind-head">
-        1レベル <strong id="blind-minutes"></strong>分
+        <span>
+          1レベル <strong id="blind-minutes"></strong>分
+        </span>
+        {/* スタートスタック（未設定なら common.js が隠す） */}
+        <span id="blind-stack-wrap" hidden>
+          スタートスタック <strong id="blind-stack"></strong>
+        </span>
       </p>
       <table class="standings blind-table">
         <thead>
@@ -30,6 +36,10 @@ export const BlindStructure = () => (
           <input id="blind-minutes-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength={2} autocomplete="off" />
           分
         </span>
+      </label>
+      <label>
+        スタートスタック（なしなら空）
+        <input id="blind-stack-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength={8} autocomplete="off" />
       </label>
       <div id="blind-rows" class="blind-rows"></div>
       <div class="blind-form-actions">

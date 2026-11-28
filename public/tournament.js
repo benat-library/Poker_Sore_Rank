@@ -90,7 +90,7 @@ function renderEntries() {
   document.getElementById('entry-list').replaceChildren(...data.entries.map((entry, i) =>
     el('li', { class: entry.discord_id === me.id ? 'tm-entry mine' : 'tm-entry' },
       el('span', { class: 'tm-entry-no' }, String(i + 1)),
-      el('span', { class: 'tm-entry-name' }, entry.name),
+      Titles.who(entry.name, entry.title, 'tm-entry-name'),
       el('button', { type: 'button', class: 'tm-entry-remove admin-only', 'aria-label': `${entry.name} さんを削除`, onclick: () => removeEntry(entry) }, '×')
     )
   ));

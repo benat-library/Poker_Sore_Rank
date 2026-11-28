@@ -1,8 +1,9 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateBlinds, validateDescription, validateEventInfo, validatePlayedOn, validateRankingName, validateUserName } from '../lib/validation'
+import { validateBlinds, validateDescription, validateEventInfo, validatePlayedOn, validateRankingName, validateTitleName, validateUserName } from '../lib/validation'
 import { blindLevelsOf } from '../lib/rules'
+import { loadShownTitles, withTitles } from '../lib/title-store'
 import { auditStmt } from '../lib/audit'
 import { buildBracket } from '../lib/bracket'
 import { requireAdmin } from '../lib/session'
@@ -18,8 +19,10 @@ type Tournament = {
   held_on: string | null
   capacity: number | null
   description: string | null
+  title_name: string | null
   blind_minutes: number
   blind_levels: string | null
+  start_stack: number | null
   status: 'entry' | 'running' | 'finished'
 }
 type Match = {
@@ -39,7 +42,7 @@ const ENTRY_NAME = 'COALESCE(u.username, e.user_name)'
 
 function findTournament(db: D1Database, id: number) {
   return db
-    .prepare('SELECT id, name, held_on, capacity, description, blind_minutes, blind_levels, status FROM tournaments WHERE id = ? AND deleted_at IS NULL')
+    .prepare('SELECT id, name, held_on, capacity, description, title_name, blind_minutes, blind_levels, start_stack, status FROM tournaments WHERE id = ? AND deleted_at IS NULL')
     .bind(id)
     .first<Tournament>()
 }
@@ -119,16 +122,22 @@ tournaments.put('/:id', requireAdmin, async (c) => {
   if (!info.ok) return errorJson(c, 400, info.error)
   const desc = validateDescription(body.description)
   if (!desc.ok) return errorJson(c, 400, desc.error)
+  const titleName = validateTitleName(body.title_name)
+  if (!titleName.ok) return errorJson(c, 400, titleName.error)
   const t = await findTournament(c.env.DB, id)
   if (!t) return errorJson(c, 404, '大会が見つかりません')
-  // 説明文が送られてこなかったときは、今の説明文をそのまま残す
-  const v = { ...info.value, description: desc.value === undefined ? t.description : desc.value }
+  // 説明文・称号に入れる大会名が送られてこなかったときは、今のものをそのまま残す
+  const v = {
+    ...info.value,
+    description: desc.value === undefined ? t.description : desc.value,
+    title_name: titleName.value === undefined ? t.title_name : titleName.value,
+  }
   const actor = c.get('user').discord_id
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE tournaments SET name = ?, held_on = ?, capacity = ?, description = ? WHERE id = ?')
-      .bind(v.name, v.held_on, v.capacity, v.description, id),
+    c.env.DB.prepare('UPDATE tournaments SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ? WHERE id = ?')
+      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, id),
     auditStmt(c.env.DB, actor, 'update', 'tournament', id,
-      { name: t.name, held_on: t.held_on, capacity: t.capacity, description: t.description }, { info: v }),
+      { name: t.name, held_on: t.held_on, capacity: t.capacity, description: t.description, title_name: t.title_name }, { info: v }),
   ])
   return c.json({ ok: true, ...v })
 })
@@ -143,12 +152,12 @@ tournaments.put('/:id/blinds', requireAdmin, async (c) => {
   if (!blinds.ok) return errorJson(c, 400, blinds.error)
   const t = await findTournament(c.env.DB, id)
   if (!t) return errorJson(c, 404, '大会が見つかりません')
-  const { minutes, levels } = blinds.value
+  const { minutes, levels, startStack } = blinds.value
   const actor = c.get('user').discord_id
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE tournaments SET blind_minutes = ?, blind_levels = ? WHERE id = ?').bind(minutes, levels && JSON.stringify(levels), id),
-    auditStmt(c.env.DB, actor, 'update', 'tournament', id, { blinds: { minutes: t.blind_minutes, levels: blindLevelsOf(t.blind_levels) } }, {
-      blinds: { minutes, levels: levels ?? blindLevelsOf(null) },
+    c.env.DB.prepare('UPDATE tournaments SET blind_minutes = ?, blind_levels = ?, start_stack = ? WHERE id = ?').bind(minutes, levels && JSON.stringify(levels), startStack, id),
+    auditStmt(c.env.DB, actor, 'update', 'tournament', id, { blinds: { minutes: t.blind_minutes, levels: blindLevelsOf(t.blind_levels), start_stack: t.start_stack } }, {
+      blinds: { minutes, levels: levels ?? blindLevelsOf(null), start_stack: startStack },
     }),
   ])
   return c.json({ ok: true })
@@ -173,9 +182,9 @@ tournaments.get('/:id', async (c) => {
   const id = parseId(c.req.param('id'))
   if (id === null) return errorJson(c, 400, '大会IDが正しくありません')
   const [t, entries, matches, member] = await c.env.DB.batch([
-    c.env.DB.prepare('SELECT id, name, held_on, capacity, description, blind_minutes, blind_levels, status FROM tournaments WHERE id = ? AND deleted_at IS NULL').bind(id),
+    c.env.DB.prepare('SELECT id, name, held_on, capacity, description, title_name, blind_minutes, blind_levels, start_stack, status FROM tournaments WHERE id = ? AND deleted_at IS NULL').bind(id),
     c.env.DB.prepare(
-      `SELECT e.id, e.discord_id, ${ENTRY_NAME} AS name
+      `SELECT e.id, e.discord_id, ${ENTRY_NAME} AS name, COALESCE(e.discord_id, 'name:' || e.user_name) AS player_key
        FROM tournament_entries e LEFT JOIN users u ON u.discord_id = e.discord_id
        WHERE e.tournament_id = ? ORDER BY e.id`
     ).bind(id),
@@ -189,7 +198,10 @@ tournaments.get('/:id', async (c) => {
   if (t.results.length === 0) return errorJson(c, 404, '大会が見つかりません')
   const canEnter = (member.results[0] as { is_club_member: number } | undefined)?.is_club_member === 1
   const info = t.results[0] as Tournament
-  return c.json({ tournament: { ...info, blind_levels: blindLevelsOf(info.blind_levels) }, entries: entries.results, matches: matches.results, can_enter: canEnter })
+  // 参加者の名前の上に出す称号
+  const shown = await loadShownTitles(c.env.DB, (task) => c.executionCtx.waitUntil(task))
+  const list = withTitles(entries.results as { player_key: string }[], shown)
+  return c.json({ tournament: { ...info, blind_levels: blindLevelsOf(info.blind_levels) }, entries: list, matches: matches.results, can_enter: canEnter })
 })
 
 // 申し込み。user_name なしなら本人、ありなら（管理者）その名前の人を参加者に加える

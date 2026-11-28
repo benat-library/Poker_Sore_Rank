@@ -1,8 +1,9 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateBlinds, validateDescription, validateEventInfo, validateUserName } from '../lib/validation'
+import { validateBlinds, validateDescription, validateEventInfo, validateTitleName, validateUserName } from '../lib/validation'
 import { blindLevelsOf } from '../lib/rules'
+import { loadShownTitles, withTitles } from '../lib/title-store'
 import { auditStmt } from '../lib/audit'
 import { requireAdmin } from '../lib/session'
 import { foul } from '../lib/foul'
@@ -18,15 +19,17 @@ type EventInfo = {
   held_on: string | null
   capacity: number | null
   description: string | null
+  title_name: string | null
   blind_minutes: number
   blind_levels: string | null
+  start_stack: number | null
   status: 'entry' | 'running' | 'finished'
 }
 type Entry = { id: number; discord_id: string | null; user_name: string; place: number | null }
 
 // 参加者の表示名（本人の申し込みは最新のニックネーム、手入力の参加者は入力した名前）
 const ENTRY_NAME = 'COALESCE(u.username, e.user_name)'
-const EVENT_COLUMNS = 'id, name, held_on, capacity, description, blind_minutes, blind_levels, event_status AS status'
+const EVENT_COLUMNS = 'id, name, held_on, capacity, description, title_name, blind_minutes, blind_levels, start_stack, event_status AS status'
 
 function findEvent(db: D1Database, id: number) {
   return db
@@ -55,7 +58,10 @@ events.get('/:id', async (c) => {
   if (event.results.length === 0) return errorJson(c, 404, 'イベントが見つかりません')
   const canEnter = (member.results[0] as { is_club_member: number } | undefined)?.is_club_member === 1
   const ev = event.results[0] as EventInfo
-  return c.json({ event: { ...ev, blind_levels: blindLevelsOf(ev.blind_levels) }, entries: entries.results, can_enter: canEnter })
+  // 参加者の名前の上に出す称号
+  const shown = await loadShownTitles(c.env.DB, (task) => c.executionCtx.waitUntil(task))
+  const list = withTitles(entries.results as { player_key: string }[], shown)
+  return c.json({ event: { ...ev, blind_levels: blindLevelsOf(ev.blind_levels) }, entries: list, can_enter: canEnter })
 })
 
 // イベントの情報（名前・開催日・募集上限・説明文）の変更（管理者だけ。上限は今の参加人数より少なくしてもよい）
@@ -68,16 +74,22 @@ events.put('/:id', requireAdmin, async (c) => {
   if (!info.ok) return errorJson(c, 400, info.error)
   const desc = validateDescription(body.description)
   if (!desc.ok) return errorJson(c, 400, desc.error)
+  const titleName = validateTitleName(body.title_name)
+  if (!titleName.ok) return errorJson(c, 400, titleName.error)
   const ev = await findEvent(c.env.DB, id)
   if (!ev) return errorJson(c, 404, 'イベントが見つかりません')
-  // 説明文が送られてこなかったときは、今の説明文をそのまま残す
-  const v = { ...info.value, description: desc.value === undefined ? ev.description : desc.value }
+  // 説明文・称号に入れる大会名が送られてこなかったときは、今のものをそのまま残す
+  const v = {
+    ...info.value,
+    description: desc.value === undefined ? ev.description : desc.value,
+    title_name: titleName.value === undefined ? ev.title_name : titleName.value,
+  }
   const actor = c.get('user').discord_id
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE rankings SET name = ?, held_on = ?, capacity = ?, description = ? WHERE id = ?')
-      .bind(v.name, v.held_on, v.capacity, v.description, id),
+    c.env.DB.prepare('UPDATE rankings SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ? WHERE id = ?')
+      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, id),
     auditStmt(c.env.DB, actor, 'update', 'ranking', id,
-      { name: ev.name, held_on: ev.held_on, capacity: ev.capacity, description: ev.description }, { info: v }),
+      { name: ev.name, held_on: ev.held_on, capacity: ev.capacity, description: ev.description, title_name: ev.title_name }, { info: v }),
   ])
   return c.json({ ok: true, ...v })
 })
@@ -92,12 +104,12 @@ events.put('/:id/blinds', requireAdmin, async (c) => {
   if (!blinds.ok) return errorJson(c, 400, blinds.error)
   const ev = await findEvent(c.env.DB, id)
   if (!ev) return errorJson(c, 404, 'イベントが見つかりません')
-  const { minutes, levels } = blinds.value
+  const { minutes, levels, startStack } = blinds.value
   const actor = c.get('user').discord_id
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE rankings SET blind_minutes = ?, blind_levels = ? WHERE id = ?').bind(minutes, levels && JSON.stringify(levels), id),
-    auditStmt(c.env.DB, actor, 'update', 'ranking', id, { blinds: { minutes: ev.blind_minutes, levels: blindLevelsOf(ev.blind_levels) } }, {
-      blinds: { minutes, levels: levels ?? blindLevelsOf(null) },
+    c.env.DB.prepare('UPDATE rankings SET blind_minutes = ?, blind_levels = ?, start_stack = ? WHERE id = ?').bind(minutes, levels && JSON.stringify(levels), startStack, id),
+    auditStmt(c.env.DB, actor, 'update', 'ranking', id, { blinds: { minutes: ev.blind_minutes, levels: blindLevelsOf(ev.blind_levels), start_stack: ev.start_stack } }, {
+      blinds: { minutes, levels: levels ?? blindLevelsOf(null), start_stack: startStack },
     }),
   ])
   return c.json({ ok: true })

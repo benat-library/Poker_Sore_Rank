@@ -387,7 +387,7 @@ function describeLog(log, before, after) {
     if (log.action === 'create' && !a.entry) return `${name}を作成`;
     if (log.action === 'delete' && !b.entry) return `${name}を削除`;
     if (log.action === 'restore') return `${name}を元に戻した`;
-    if (log.action === 'update' && a.blinds) return `イベント${name}のブラインドを変更（1レベル${a.blinds.minutes}分・${a.blinds.levels.length}段階）`;
+    if (log.action === 'update' && a.blinds) return `イベント${name}のブラインドを変更（1レベル${a.blinds.minutes}分・${a.blinds.levels.length}段階${a.blinds.start_stack ? `・スタート${a.blinds.start_stack}` : ''}）`;
     if (log.action === 'update' && a.info) {
       // 説明文が変わったときは、そのことも書く（本文は長いので出さない）
       const descChanged = 'description' in a.info && (a.info.description ?? null) !== (b.description ?? null);
@@ -426,7 +426,7 @@ function describeLog(log, before, after) {
     if (log.action === 'delete') return b.entry ? `1on1 トーナメント${name}の ${b.entry.user_name} さんの申し込みを取り消し` : `1on1 トーナメント${name}を削除`;
     if (log.action === 'restore') return `1on1 トーナメント${name}を元に戻した`;
     if (log.action === 'update') {
-      if (a.blinds) return `1on1 トーナメント${name}のブラインドを変更（1レベル${a.blinds.minutes}分・${a.blinds.levels.length}段階）`;
+      if (a.blinds) return `1on1 トーナメント${name}のブラインドを変更（1レベル${a.blinds.minutes}分・${a.blinds.levels.length}段階${a.blinds.start_stack ? `・スタート${a.blinds.start_stack}` : ''}）`;
       if (a.info) {
         // 説明文が変わったときは、そのことも書く（本文は長いので出さない）
         const descChanged = 'description' in a.info && (a.info.description ?? null) !== (b.description ?? null);
@@ -438,7 +438,85 @@ function describeLog(log, before, after) {
     }
   }
 
+  if (log.target_type === 'title') {
+    // 自動（記録から計算した称号の、獲得と外れ）
+    if (a.intro) return `称号の機能を開始（${a.players}人に、あわせて${a.titles}個の称号）`;
+    if (log.action === 'create' && a.auto) return `${a.user} さんが称号「${a.label}」を獲得（${a.cond}）`;
+    if (log.action === 'delete' && b.auto) return `${b.user} さんの称号「${b.label}」が外れた（記録が変わったため）`;
+    // 管理者が手で渡した称号
+    if (log.action === 'create') return `${a.user} さんに称号「${a.label}」を渡した`;
+    if (log.action === 'delete') return `${b.user} さんの称号「${b.label}」を取り消し`;
+  }
+
   return `${log.target_type} を ${log.action}`;
+}
+
+// ---- 称号を手で渡す ----
+
+const titleKind = document.getElementById('title-kind');
+titleKind.addEventListener('change', () => {
+  document.getElementById('title-label-field').hidden = titleKind.value !== 'special';
+});
+
+// 今日の日付（端末の時刻帯で YYYY-MM-DD）
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+document.getElementById('title-date').value = todayIso();
+
+async function loadManualTitles() {
+  try {
+    const [users, titles] = await Promise.all([api('GET', '/api/stats/users'), api('GET', '/api/admin/titles')]);
+    const select = document.getElementById('title-user');
+    const keep = select.value;
+    select.replaceChildren(el('option', { value: '' }, '選んでください'), ...users.map((u) => el('option', { value: u.discord_id }, u.username)));
+    select.value = keep;
+    document.getElementById('manual-title-list').replaceChildren(...titles.map((t) =>
+      el('li', { class: 'card list-item' },
+        el('div', { class: 'list-link' },
+          el('div', { class: 'list-title' }, `${t.username} さん：${t.label}`),
+          el('div', { class: 'list-meta' }, `渡した日 ${formatDate(t.given_on)}`)),
+        el('button', { type: 'button', class: 'btn btn-danger btn-small', onclick: () => removeManualTitle(t) }, '取り消す')
+      )));
+    document.getElementById('manual-title-empty').hidden = titles.length > 0;
+  } catch (e) {
+    showMessage(e.message, true);
+  }
+}
+
+document.getElementById('title-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const result = await api('POST', '/api/admin/titles', {
+      discord_id: document.getElementById('title-user').value || null,
+      kind: titleKind.value,
+      label: document.getElementById('title-label').value,
+      given_on: document.getElementById('title-date').value,
+    });
+    showMessage(`${result.user} さんに「${result.label}」を渡しました`);
+    document.getElementById('title-label').value = '';
+    loadManualTitles();
+    loadLogs(1);
+  } catch (e) {
+    showMessage(e.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function removeManualTitle(t) {
+  if (!confirm(`${t.username} さんの称号「${t.label}」を取り消しますか？`)) return;
+  try {
+    await api('DELETE', `/api/admin/titles/${t.id}`);
+    showMessage('取り消しました');
+    loadManualTitles();
+    loadLogs(1);
+  } catch (e) {
+    showMessage(e.message, true);
+  }
 }
 
 loadAdmins();
@@ -447,3 +525,4 @@ loadTournaments();
 loadClaims();
 loadDeleted();
 loadLogs(1);
+loadManualTitles();
