@@ -405,17 +405,17 @@ export function plateClass(key: string | null | undefined): string {
 // ---- 称号の一覧（マイページの図鑑） ----
 // 取っていない称号も、取り方と一緒に見せるための一覧。判定（computeTitles）と名前・条件がずれていないかは、テストで確かめる
 // prefix：期間限定や一番槍のように、同じ称号を何回も取れて key の後ろに「:年月」などが付くもの
-// secret：取り方をひみつにする（レア系とネタ枠）
+// secret：取り方をひみつにする（レア系の3つ）
 
 export const TITLE_TABS = [
-  { key: 'win', name: '勝ちの段', note: '月間リングの1戦ごとの1位の回数で上がります' },
-  { key: 'play', name: '参加の段', note: '月間リングに出た回数で上がります' },
-  { key: 'feat', name: '偉業', note: '月間リングでの1回きりの偉業です' },
-  { key: 'attend', name: '皆勤', note: '確定した月で数えます' },
-  { key: 'ring', name: '月間1位', note: '確定した月間リングで1位になった回数です' },
-  { key: 'limited', name: '期間限定', note: '王者になった次の期間だけ使えます' },
-  { key: 'cup', name: '大会・特別', note: 'イベント・1on1 の優勝とファイナリスト、運営からの特別な称号です' },
-  { key: 'fun', name: 'ネタ', note: '取り方はひみつです' },
+  { key: 'win', name: '勝利数' },
+  { key: 'play', name: '参加' },
+  { key: 'feat', name: '偉業' },
+  { key: 'attend', name: '皆勤' },
+  { key: 'ring', name: '月間1位' },
+  { key: 'limited', name: '期間限定' },
+  { key: 'cup', name: '大会・特別' },
+  { key: 'fun', name: '特殊' },
 ] as const
 
 export type CatalogItem = Omit<Title, 'weight' | 'on' | 'from' | 'to'> & { tab: (typeof TITLE_TABS)[number]['key']; prefix?: boolean; secret?: boolean }
@@ -436,14 +436,14 @@ export const TITLE_CATALOG: CatalogItem[] = [
   ...RING_WIN_STEPS.map((s) => ({ tab: 'ring' as const, key: `ring-wins:${s.n}`, label: s.label, family: 'neon' as const, look: s.look, icon: 'crown', cond: `月間リングの確定1位 ${s.n}回` })),
   { tab: 'limited', key: 'ring-king', prefix: true, label: '◯月 王者', family: 'sash', look: 'crimson', icon: 'crown', cond: '月間リングで1位（翌月の終わりまで使える）' },
   { tab: 'limited', key: 'term-king', prefix: true, label: '◯期 王者', family: 'sash', look: 'royal', icon: 'trophy', cond: '半期ランキングで1位（次の半期の終わりまで使える）' },
-  { tab: 'fun', key: 'first-out', prefix: true, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ', secret: true },
-  { tab: 'fun', key: 'zombie', label: 'ゾンビ', family: 'dot', look: 'zombie', icon: 'zombie', cond: '1日でリバイ5回以上', secret: true },
-  { tab: 'fun', key: 'welcome-back', label: 'おかえり', family: 'dot', look: 'welcome-back', icon: 'welcome-back', cond: '60日以上あけて、月間リングに戻ってくる', secret: true },
-  { tab: 'fun', key: 'even', label: 'プラマイゼロ', family: 'dot', look: 'even', icon: 'even', cond: 'Score ちょうど 0 で終える', secret: true },
-  { tab: 'fun', key: 'repdigit', label: 'ゾロ目', family: 'dot', look: 'repdigit', icon: 'repdigit', cond: '最終チップが 111・222・333…', secret: true },
-  { tab: 'fun', key: 'seven', label: 'ラッキー7', family: 'dot', look: 'seven', icon: 'seven', cond: '最終チップが 777', secret: true },
-  { tab: 'fun', key: 'so-close', label: 'あと一歩', family: 'dot', look: 'so-close', icon: 'so-close', cond: '1位と1点差の2位', secret: true },
-  { tab: 'fun', key: 'night-owl', label: '夜ふかし', family: 'dot', look: 'night-owl', icon: 'night-owl', cond: '深夜2〜5時に Score を入力する', secret: true },
+  { tab: 'fun', key: 'first-out', prefix: true, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ' },
+  { tab: 'fun', key: 'zombie', label: 'ゾンビ', family: 'dot', look: 'zombie', icon: 'zombie', cond: '1日でリバイ5回以上' },
+  { tab: 'fun', key: 'welcome-back', label: 'おかえり', family: 'dot', look: 'welcome-back', icon: 'welcome-back', cond: '60日以上あけて、月間リングに戻ってくる' },
+  { tab: 'fun', key: 'even', label: 'プラマイゼロ', family: 'dot', look: 'even', icon: 'even', cond: 'Score ちょうど 0 で終える' },
+  { tab: 'fun', key: 'repdigit', label: 'ゾロ目', family: 'dot', look: 'repdigit', icon: 'repdigit', cond: '最終チップが 111・222・333…' },
+  { tab: 'fun', key: 'seven', label: 'ラッキー7', family: 'dot', look: 'seven', icon: 'seven', cond: '最終チップが 777' },
+  { tab: 'fun', key: 'so-close', label: 'あと一歩', family: 'dot', look: 'so-close', icon: 'so-close', cond: '1位と1点差の2位' },
+  { tab: 'fun', key: 'night-owl', label: '夜ふかし', family: 'dot', look: 'night-owl', icon: 'night-owl', cond: '深夜2〜5時に Score を入力する' },
 ]
 
 // 取った称号が、図鑑のどれに当たるか（大会・特別の称号は図鑑にないので undefined）

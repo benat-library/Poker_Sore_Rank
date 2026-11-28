@@ -63,7 +63,6 @@ const TitleSettings = ({ data }: { data: PlayerStats }) => {
 
         {tabs.map((tab) => (
           <div class="tt-panel" role="tabpanel" data-panel={tab.key} hidden={tab.key !== openTab}>
-            <p class="note">{tab.note}</p>
             <div class="tt-choices">
               {tab.rows.length === 0 && <p class="muted">まだありません</p>}
               {tab.rows.map((row) =>
@@ -78,7 +77,7 @@ const TitleSettings = ({ data }: { data: PlayerStats }) => {
                 ) : (
                   <div class="tt-choice tt-small tt-locked">
                     <TitleSlot title={row.locked!} expired />
-                    <small>{row.locked!.secret ? '取り方はひみつ' : `取り方：${row.locked!.cond}`}</small>
+                    <small>{row.locked!.secret ? '???' : row.locked!.cond}</small>
                   </div>
                 )
               )}
