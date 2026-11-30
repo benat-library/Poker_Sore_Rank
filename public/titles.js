@@ -27,7 +27,8 @@
   function fontsOf(t) {
     switch (t.family) {
       case 'metal':
-        return [{ bronze: 'Zen Old Mincho', crimson: 'Zen Old Mincho', silver: 'Shippori Mincho B1', king: 'Shippori Mincho B1' }[t.look] || 'Zen Antique', 'Cinzel'];
+        // 勝利数の札は英字だけ（Cinzel）。英字がない札（大会の称号の古い形など）は日本語の明朝
+        return t.sub ? ['Cinzel'] : [{ bronze: 'Zen Old Mincho', crimson: 'Zen Old Mincho', silver: 'Shippori Mincho B1', king: 'Shippori Mincho B1' }[t.look] || 'Zen Antique'];
       case 'wa':
         return [{ paper: 'Yuji Mai', indigo: 'Shippori Antique B1', goldleaf: 'Yuji Syuku' }[t.look] || 'Yuji Boku', 'Yuji Boku'];
       case 'ribbon': return ['Kaisei Tokumin'];
@@ -119,7 +120,11 @@
     const look = safe(t.look);
     switch (t.family) {
       case 'metal':
-        return `<span class="tt-tm tt-m-${look}"><span class="tt-tm-rim"><span class="tt-tm-in"><span class="tt-tm-coin">${icon(t.icon)}</span><span class="tt-c tt-t" data-t="${L}">${L}</span>${t.sub ? `<span class="tt-c tt-tm-sub">${esc(t.sub)}</span>` : ''}</span></span></span>`;
+        {
+          // 勝利数の札は英字をメインにする（例：KING）。英字がなければ日本語
+          const text = t.sub ? esc(t.sub) : L;
+          return `<span class="tt-tm tt-m-${look}"><span class="tt-tm-rim"><span class="tt-tm-in"><span class="tt-tm-coin">${icon(t.icon)}</span><span class="tt-c tt-t${t.sub ? ' tt-tm-en' : ''}" data-t="${text}">${text}</span></span></span></span>`;
+        }
       case 'wa':
         return `<span class="tt-tw tt-w-${look}"><span class="tt-tw-seal"><span class="tt-c">${esc(t.seal)}</span></span><span class="tt-c tt-tw-txt">${L}</span></span>`;
       case 'ribbon':

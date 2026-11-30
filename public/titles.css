@@ -19,6 +19,8 @@
 .tt-tm-coin { flex-shrink: 0; width: calc(var(--h) * .62); height: calc(var(--h) * .62); border-radius: 50%; background: var(--coin); display: grid; place-items: center; color: var(--coin-fg); box-shadow: inset 0 0 0 1px rgba(0,0,0,.35), inset 0 1.5px 0 rgba(255,255,255,.55); }
 .tt-tm-coin svg { width: 58%; height: 58%; fill: currentColor; }
 .tt-tm .tt-t { font-family: var(--f); font-size: calc(var(--h) * .46); letter-spacing: .1em; }
+/* 勝利数の英字（KING など）。カジノの金属の札に合う Cinzel */
+.tt-tm .tt-tm-en { font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: max(11px, calc(var(--h) * .44)); letter-spacing: .14em; }
 .tt-tm-sub { font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: max(9px, calc(var(--h) * .24)); letter-spacing: .2em; color: var(--subc); padding-left: calc(var(--h) * .22); border-left: 1px solid var(--subc); }
 .tt-m-bronze { --f: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: linear-gradient(180deg, #f2cda2, #cf9356 48%, #a5642d 52%, #c98d56); --rim: linear-gradient(180deg, #6a3c15, #f0c79a 45%, #6a3c15); --edge: #2c1606; --tfill: linear-gradient(#3f2208, #3f2208); --outline: rgba(255,236,210,.6); --coin: radial-gradient(circle at 40% 35%, #f6d7b2, #b87439 70%, #7a4517); --coin-fg: #5a2f0c; --subc: #5a3414; }
 .tt-m-silver { --f: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; --fill: linear-gradient(180deg, #fff, #d5dae1 48%, #aeb6c2 52%, #dfe3e9); --rim: linear-gradient(180deg, #59606b, #f4f6f9 45%, #59606b); --edge: #1d2128; --tfill: linear-gradient(#232831, #232831); --outline: rgba(255,255,255,.75); --coin: radial-gradient(circle at 40% 35%, #fff, #b9c0ca 70%, #7e8794); --coin-fg: #b0001a; --subc: #4a525e; }
@@ -281,9 +283,12 @@
 .tt-small .tt-rw { --h: 28px; padding: 3px; }
 .tt-small .tt-rn { --h: 26px; border-width: 1.5px; }
 .tt-small .tt-rp { --u: 2px; } .tt-small .tt-rp-b { height: 22px; padding: 0 9px 0 7px; gap: 6px; } .tt-small .tt-rp-ico { width: 14px; height: 14px; }
-.tt-small .tt-rt { --h: 36px; } .tt-small .tt-rt-main::before { inset: 4px 8px 4px 5px; }
+.tt-small .tt-rt { --h: 32px; } .tt-small .tt-rt-main::before { inset: 3px 7px 3px 4px; }
 .tt-small .tt-sa { --h: 28px; }
-.tt-small .tt-rv { --h: 36px; } .tt-small .tt-pq, .tt-small .tt-pn, .tt-small .tt-md { --h: 32px; }
+.tt-small .tt-rv { --h: 32px; } .tt-small .tt-pq, .tt-small .tt-pn, .tt-small .tt-md { --h: 30px; }
+/* 小さいときも、大会の称号の文字は 11px より小さくしない */
+.tt-small .tt-rt-txt, .tt-small .tt-rt-m, .tt-small .tt-rv-txt, .tt-small .tt-rv-m, .tt-small .tt-pq-txt, .tt-small .tt-pn-txt, .tt-small .tt-md-txt { font-size: 11.5px; }
+.tt-small .tt-rv-vs { font-size: 15px; }
 
 @media (prefers-reduced-motion: reduce) { .tt-rx, .tt-rx-in::before { animation: none; } }
 
