@@ -119,7 +119,7 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
 
   // 終了したイベントごとの順位（削除済みのイベントは除く）
   const events = db.prepare(
-    `SELECT r.id, r.name, r.held_on, er.place, (SELECT COUNT(*) FROM event_entries x WHERE x.ranking_id = r.id) AS players
+    `SELECT r.id, r.name, r.held_on, COALESCE(r.held_on, substr(r.created_at, 1, 10)) AS date, er.place, (SELECT COUNT(*) FROM event_entries x WHERE x.ranking_id = r.id) AS players
      FROM event_entries er
      JOIN rankings r ON r.id = er.ranking_id AND r.kind = 'event' AND r.deleted_at IS NULL AND r.event_status = 'finished'
      WHERE ${EVENT_KEY} = ? AND er.place IS NOT NULL
@@ -128,7 +128,7 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
 
   // 組み合わせを作ったあとのトーナメントの申し込みと、その大会の対戦（どこまで勝ち上がったかを計算する）
   const entries = db.prepare(
-    `SELECT t.id, t.name, t.held_on, t.status, e.id AS entry_id,
+    `SELECT t.id, t.name, t.held_on, COALESCE(t.held_on, substr(t.created_at, 1, 10)) AS date, t.status, e.id AS entry_id,
        (SELECT COUNT(*) FROM tournament_entries x WHERE x.tournament_id = t.id) AS players
      FROM tournament_entries e JOIN tournaments t ON t.id = e.tournament_id AND t.deleted_at IS NULL AND t.status <> 'entry'
      WHERE ${ENTRY_KEY} = ?
@@ -204,7 +204,7 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
   }
 }
 
-type EventRow = { id: number; name: string; held_on: string | null; place: number; players: number }
+type EventRow = { id: number; name: string; held_on: string | null; date: string; place: number; players: number }
 
 // 上位30%に入る順位（参加人数の30%を四捨五入。少人数でも1位は必ず入る。例：9人なら3位まで、5人なら2位まで）
 export function top30Line(players: number) {
@@ -225,7 +225,7 @@ function eventSummary(list: EventRow[]) {
   }
 }
 
-type EntryRow = { id: number; name: string; held_on: string | null; status: string; entry_id: number; players: number }
+type EntryRow = { id: number; name: string; held_on: string | null; date: string; status: string; entry_id: number; players: number }
 type MatchRow = { tournament_id: number; round: number; player1_entry_id: number | null; player2_entry_id: number | null; winner_entry_id: number | null }
 
 // トーナメントの成績。負けた回戦から「ベストN」を出す（決勝で負けたら準優勝＝ベスト2）。best は小さいほど良い成績
@@ -239,7 +239,7 @@ function tournamentSummary(entries: EntryRow[], matches: MatchRow[]) {
     const champion = own.some((m) => m.round === rounds && m.winner_entry_id === t.entry_id)
     const best = champion ? 1 : lost ? 2 ** (rounds - lost.round + 1) : null
     const result = best === 1 ? '優勝' : best === 2 ? '準優勝' : best !== null ? `ベスト${best}` : '勝ち残り中'
-    return { id: t.id, name: t.name, held_on: t.held_on, players: t.players, result, best }
+    return { id: t.id, name: t.name, held_on: t.held_on, date: t.date, players: t.players, result, best }
   })
   const decided = list.filter((t) => t.best !== null).map((t) => t.best as number)
   const best = decided.length ? Math.min(...decided) : null

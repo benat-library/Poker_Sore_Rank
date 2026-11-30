@@ -3,7 +3,7 @@
 // 一覧の10件ずつの切り替えは me.js（common.js の paginateList）が見せる・隠すで行う。見た目を作るのはこのファイルだけ
 import { amountClass, formatAmount, formatDay } from '../lib/format'
 import type { PlayerStats } from '../routes/stats'
-import { Pager, RingBadge, hiddenAfterFirstPage } from './parts'
+import { RingBadge, TermSwitch, termOfDate } from './parts'
 import { PLATES, TITLE_CATALOG, TITLE_TABS, catalogOf, plateClass, type CatalogItem, type Title } from '../lib/titles'
 
 // 称号の札を置く場所（titles.js が札に置き換える）
@@ -136,6 +136,14 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
   const tm = data.tournaments
   const draws = Number(g.count) - Number(g.wins) - Number(g.losses)
   const nothing = Number(g.count) + ev.count + tm.count === 0
+  // 一覧は半期ごとに切り替える（最初は最新の半期）
+  const termsOf = (dates: string[]) => {
+    const terms = [...new Set(dates.map(termOfDate))].sort()
+    return { terms, latest: terms[terms.length - 1] ?? '' }
+  }
+  const ringT = termsOf(data.ring_list.map((r) => r.period))
+  const evT = termsOf(ev.list.map((e) => e.date))
+  const tmT = termsOf(tm.list.map((t) => t.date))
   return (
     <>
       {/* プロフィール（ステータス型）。地の色はネームプレート（選んでいなければ黒）。上に名前と LV、称号と印、EXP のゲージ、成績 */}
@@ -220,9 +228,10 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
 
           {/* 月間リングごとの順位（確定前のものは暫定） */}
           <h2 class="me-section">月間リングごとの順位</h2>
-          <ul id="ring-list" class="list">
-            {data.ring_list.map((ring, i) => (
-              <li class="card list-item" hidden={hiddenAfterFirstPage(i)}>
+          <div class="me-term"><TermSwitch target="ring-list" terms={ringT.terms} current={ringT.latest} /></div>
+          <ul id="ring-list" class="list term-list">
+            {data.ring_list.map((ring) => (
+              <li class="card list-item" data-term={termOfDate(ring.period)} hidden={termOfDate(ring.period) !== ringT.latest}>
                 <a class="list-link ring-row" href={`/ranking/${ring.id}`}>
                   <div>
                     <div class="list-title">
@@ -238,7 +247,6 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
               </li>
             ))}
           </ul>
-          <Pager count={data.ring_list.length} />
         </div>
       )}
 
@@ -257,9 +265,10 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
               <Row id="event-avg-players" label="平均参加人数" sub value={avg(ev.avg_players)} unit="人" />
             </div>
           </div>
-          <ul id="event-list" class="list me-list">
-            {ev.list.map((e, i) => (
-              <li class="card list-item ev-card" hidden={hiddenAfterFirstPage(i)}>
+          <div class="me-term"><TermSwitch target="event-list" terms={evT.terms} current={evT.latest} /></div>
+          <ul id="event-list" class="list me-list term-list">
+            {ev.list.map((e) => (
+              <li class="card list-item ev-card" data-term={termOfDate(e.date)} hidden={termOfDate(e.date) !== evT.latest}>
                 <a class="list-link ev-link" href={`/event/${e.id}`}>
                   <div class="ev-main">
                     <div class="list-title">{e.name}</div>
@@ -273,7 +282,6 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
               </li>
             ))}
           </ul>
-          <Pager count={ev.list.length} />
         </div>
       )}
 
@@ -292,9 +300,10 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
               <Row id="tm-avg-players" label="平均参加人数" sub value={avg(tm.avg_players)} unit="人" />
             </div>
           </div>
-          <ul id="tournament-list" class="list me-list">
-            {tm.list.map((t, i) => (
-              <li class="tm-card" hidden={hiddenAfterFirstPage(i)}>
+          <div class="me-term"><TermSwitch target="tournament-list" terms={tmT.terms} current={tmT.latest} /></div>
+          <ul id="tournament-list" class="list me-list term-list">
+            {tm.list.map((t) => (
+              <li class="tm-card" data-term={termOfDate(t.date)} hidden={termOfDate(t.date) !== tmT.latest}>
                 <a class="tm-card-link me-tm-link" href={`/tournament/${t.id}`}>
                   <div class="ev-main">
                     <div class="tm-card-title">{t.name}</div>
@@ -305,7 +314,6 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
               </li>
             ))}
           </ul>
-          <Pager count={tm.list.length} />
         </div>
       )}
 

@@ -468,3 +468,65 @@ function standingRow(row, rank, nameNode, mine) {
     el('span', { class: 'rr-num rr-days', role: 'cell' }, row.days)
   );
 }
+
+// ---- 一覧を半期ごとに切り替える（見出しの右の「‹ 期間 ›」と、スマホの左右スワイプ。ホームとマイページで使う） ----
+// 一覧の各項目の data-term で、見せる・隠すを切り替える
+// 「2026-2」→「2026 後期」
+const termShort = (term) => {
+  const [y, h] = term.split('-');
+  return `${y} ${h === '1' ? '前期' : '後期'}`;
+};
+
+// root の中の「‹ 期間 ›」（.term-sw）を動かす。custom[一覧の id] があれば、切り替えたときにそれを呼ぶ（中身を読み込み直す一覧用）
+function setupTermSwitches(root = document, custom = {}) {
+root.querySelectorAll('.term-sw').forEach((sw) => {
+  const terms = sw.dataset.terms.split(',');
+  const target = document.getElementById(sw.dataset.target);
+  const label = sw.querySelector('.term-sw-label');
+  const prev = sw.querySelector('[data-step="-1"]');
+  const next = sw.querySelector('[data-step="1"]');
+  let index = terms.indexOf(sw.dataset.current);
+
+  const show = async (i, dir) => {
+    if (i < 0 || i >= terms.length || i === index) return;
+    index = i;
+    label.textContent = termShort(terms[i]);
+    prev.disabled = i === 0;
+    next.disabled = i === terms.length - 1;
+    // 切り替えの前後で、見出しの画面上の位置が変わらないようにする（中身の高さが変わっても画面がずれないように）
+    const before = sw.getBoundingClientRect().top;
+    if (custom[target.id]) await custom[target.id](terms[i]);
+    else target.querySelectorAll('[data-term]').forEach((item) => { item.hidden = item.dataset.term !== terms[i]; });
+    const moved = sw.getBoundingClientRect().top - before;
+    if (Math.abs(moved) > 1) window.scrollBy(0, moved);
+    // 切り替えた向きに、少しすべらせて見せる
+    target.classList.remove('term-in-left', 'term-in-right');
+    void target.offsetWidth;
+    target.classList.add(dir > 0 ? 'term-in-right' : 'term-in-left');
+  };
+  prev.addEventListener('click', () => show(index - 1, -1));
+  next.addEventListener('click', () => show(index + 1, 1));
+
+  // スマホ：一覧の上で左右にスワイプしても切り替える（右へスワイプで前の半期、左へで次の半期）
+  // 縦のスクロールとまぎれないよう、横に 50px 以上、縦の動きの 1.5 倍以上動いたときだけにする
+  let start = null;
+  target.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    start = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  target.addEventListener('touchend', (e) => {
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    start = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const step = dx < 0 ? 1 : -1;
+    show(index + step, step);
+    // スワイプのあとのタップで、カードのリンクが開かないようにする
+    const stop = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+    target.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => target.removeEventListener('click', stop, { capture: true }), 400);
+  });
+});
+}

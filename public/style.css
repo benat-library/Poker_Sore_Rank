@@ -1001,3 +1001,6 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .term-list, #half-card { overflow-anchor: none; }
 /* すべらせる動きで、ページが一瞬横に広がらないようにする */
 .home-section { overflow-x: clip; overflow-clip-margin: 10px; }
+/* マイページ：一覧の上の、半期の切り替え（見出しの下の真ん中） */
+.me-term { display: flex; justify-content: center; margin: 0 0 12px; }
+.me-term:empty { display: none; }
