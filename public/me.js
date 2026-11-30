@@ -43,12 +43,15 @@ paginateBody();
 // （上のプロフィールの高さは、称号の有無や種類で変わるので、スクロール量ではなく押したボタンの位置で合わせる）
 async function saveTitleSettings(change, button) {
   const openTab = bodyEl.querySelector('[data-tab][aria-selected="true"]')?.dataset.tab;
+  // 一覧（月間リングごとの順位など）で選んでいた半期
+  const terms = [...bodyEl.querySelectorAll('.term-sw')].map((sw) => [sw.dataset.target, sw.dataset.current]);
   const key = button.dataset.choice !== undefined ? `[data-choice="${CSS.escape(button.dataset.choice)}"]` : `[data-plate="${CSS.escape(button.dataset.plate)}"]`;
   const before = button.getBoundingClientRect().top;
   try {
     await api('PUT', '/api/titles/me', change);
     await loadStats();
     if (openTab) selectTab(openTab);
+    for (const [target, term] of terms) bodyEl.querySelector(`.term-sw[data-target="${CSS.escape(target)}"]`)?.showTerm?.(term);
     const after = bodyEl.querySelector(key);
     if (after) window.scrollBy(0, after.getBoundingClientRect().top - before);
     showMessage('保存しました');

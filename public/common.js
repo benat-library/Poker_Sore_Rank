@@ -490,6 +490,8 @@ root.querySelectorAll('.term-sw').forEach((sw) => {
   const show = async (i, dir) => {
     if (i < 0 || i >= terms.length || i === index) return;
     index = i;
+    // 今どの半期を見ているかを残す（マイページで中身を作り直したあとに、同じ半期に戻すため）
+    sw.dataset.current = terms[i];
     label.textContent = termShort(terms[i]);
     prev.disabled = i === 0;
     next.disabled = i === terms.length - 1;
@@ -501,9 +503,12 @@ root.querySelectorAll('.term-sw').forEach((sw) => {
     if (Math.abs(moved) > 1) window.scrollBy(0, moved);
     // 切り替えた向きに、少しすべらせて見せる
     target.classList.remove('term-in-left', 'term-in-right');
+    if (!dir) return;
     void target.offsetWidth;
     target.classList.add(dir > 0 ? 'term-in-right' : 'term-in-left');
   };
+  // ほかから、すべらせずに指定の半期にする（マイページで作り直したあと用）
+  sw.showTerm = (term) => show(terms.indexOf(term), 0);
   prev.addEventListener('click', () => show(index - 1, -1));
   next.addEventListener('click', () => show(index + 1, 1));
 
