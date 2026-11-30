@@ -950,3 +950,34 @@ body[data-edit="1"] main { padding-bottom: 72px; }
   display: inline-flex; align-items: center; height: 26px; padding: 0 14px; border-radius: 6px;
   border: 1.5px dashed var(--border); background: var(--paper); color: var(--muted); font-size: 0.85rem; font-weight: bold; letter-spacing: 0.06em;
 }
+
+/* マイページのプロフィール（ステータス型）。形はネームプレートの板（titles.css の .tt-np・.tt-np-cut）、その上に角の印・細い線・EXP のゲージ */
+.ps { --cut: 12px; position: relative; display: grid; gap: 10px; margin: 0 0 16px; padding: 14px 16px 12px; text-align: left; }
+.ps.tt-dark { --hud: rgba(255, 255, 255, 0.18); --hud-strong: rgba(255, 255, 255, 0.55); --panel: rgba(0, 0, 0, 0.22); --sub: rgba(255, 255, 255, 0.72); --gauge: #f3cf62; --gauge-off: rgba(255, 255, 255, 0.14); }
+.ps.tt-light { --hud: rgba(0, 0, 0, 0.14); --hud-strong: rgba(0, 0, 0, 0.45); --panel: rgba(255, 255, 255, 0.45); --sub: rgba(0, 0, 0, 0.6); --gauge: #9a6b05; --gauge-off: rgba(0, 0, 0, 0.1); }
+.ps::before, .ps::after { content: ""; position: absolute; width: 14px; height: 14px; border: 1.5px solid var(--hud-strong); pointer-events: none; }
+.ps::before { left: 7px; top: 7px; border-right: 0; border-bottom: 0; }
+.ps::after { right: 7px; bottom: 7px; border-left: 0; border-top: 0; }
+.ps p { margin: 0; }
+.ps-top { display: flex; justify-content: space-between; padding: 0 6px; font: 700 10px/1 "Cinzel", Georgia, serif; letter-spacing: 0.24em; color: var(--sub); }
+.ps-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 0 6px; min-width: 0; }
+.ps-name { min-width: 0; font-size: 1.35rem; font-weight: 800; line-height: 1.15; color: var(--nm); overflow-wrap: anywhere; }
+.ps-name small { margin-left: 3px; font-size: 0.72rem; color: var(--sub); }
+.ps-lv { flex-shrink: 0; display: flex; align-items: baseline; gap: 3px; color: var(--nm); }
+.ps-lv small { font: 700 11px/1 "Cinzel", Georgia, serif; letter-spacing: 0.12em; color: var(--sub); }
+.ps-lv strong { font-size: 1.6rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.ps-mid { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 6px; }
+.ps-role { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1px solid var(--hud-strong); border-radius: 3px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; color: var(--nm); }
+.ps-role.admin { border-color: #ff6b7a; box-shadow: inset 3px 0 0 #e0293f; padding-left: 9px; }
+.ps-exp { display: grid; gap: 5px; padding: 8px 10px; border-radius: 4px; background: var(--panel); }
+.ps-exp-row { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--sub); }
+.ps-exp-row b { font: 700 11px/1 "Cinzel", Georgia, serif; letter-spacing: 0.16em; color: var(--nm); }
+.ps-gauge { height: 7px; border-radius: 4px; background: var(--gauge-off); overflow: hidden; }
+.ps-gauge i { display: block; height: 100%; border-radius: 4px; background: var(--gauge); box-shadow: 0 0 6px var(--gauge); }
+.ps-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 8px; border-top: 1px solid var(--hud); }
+.ps-stat { display: grid; justify-items: center; gap: 1px; }
+.ps-stat + .ps-stat { border-left: 1px solid var(--hud); }
+.ps-stat small { font-size: 0.66rem; font-weight: 700; color: var(--sub); }
+.ps-stat strong { font-size: 1.05rem; font-weight: 800; color: var(--nm); font-variant-numeric: tabular-nums; }
+.ps-stat strong.plus { color: var(--plus); }
+.ps-stat strong.minus { color: var(--minus); }

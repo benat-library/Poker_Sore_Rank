@@ -138,25 +138,44 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
   const nothing = Number(g.count) + ev.count + tm.count === 0
   return (
     <>
-      {/* 名前の上に称号、背景にネームプレート */}
-      <div class={`me-nameplate ${plateClass(data.titles.plate)}${data.titles.plate ? ' tt-np-cut' : ''}`}>
-        {data.titles.shown && (
-          <div class="me-title tt-small">
-            <TitleSlot title={data.titles.shown} />
+      {/* プロフィール（ステータス型）。地の色はネームプレート（選んでいなければ黒）。上に名前と LV、称号と印、EXP のゲージ、成績 */}
+      <div class={`ps ${plateClass(data.titles.plate ?? 'sumi')} tt-np-cut`}>
+        <div class="ps-top">
+          <span>PLAYER STATUS</span>
+          {data.since && <span>SINCE {data.since.replace('-', '.')}</span>}
+        </div>
+        <div class="ps-head">
+          <p class="ps-name">
+            <span id="player-name">{data.name}</span>
+            <small>さん</small>
+          </p>
+          <p class="ps-lv">
+            <small>LV</small>
+            <strong>{data.level.level}</strong>
+          </p>
+        </div>
+        {(data.titles.shown || data.club_member || data.admin) && (
+          <div class="ps-mid tt-small">
+            {data.titles.shown && <TitleSlot title={data.titles.shown} />}
+            {/* 競技ポーカー部のロールを持っている人・管理者（ポーカー運営サーバーのメンバー） */}
+            {data.club_member && <span class="ps-role">部員</span>}
+            {data.admin && <span class="ps-role admin">管理者</span>}
           </div>
         )}
-      <p class="me-name">
-        <span id="player-name">{data.name}</span> さん
-      </p>
-      {/* 部員・管理者の印は名前の下の段に置く（称号と名前を真ん中にそろえるため） */}
-      {(data.club_member || data.admin) && (
-        <p class="me-roles">
-          {/* 競技ポーカー部のロールを持っている人だけ */}
-          {data.club_member && <span class="club-badge">部員</span>}
-          {/* 管理者（ポーカー運営サーバーのメンバー）だけ */}
-          {data.admin && <span class="club-badge admin-role-badge">管理者</span>}
-        </p>
-      )}
+        <div class="ps-exp">
+          <div class="ps-exp-row">
+            <b>EXP</b>
+            <span>次のレベルまで あと {data.level.toNext}</span>
+          </div>
+          <div class="ps-gauge" role="img" aria-label={`次のレベルまで ${data.level.into} / ${data.level.need}`}>
+            <i style={`width:${Math.round((data.level.into / data.level.need) * 100)}%`}></i>
+          </div>
+        </div>
+        <div class="ps-stats">
+          <div class="ps-stat"><small>参加</small><strong>{Number(g.count) + ev.count + tm.count}</strong></div>
+          <div class="ps-stat"><small>上位入賞</small><strong>{Number(g.top_half)}</strong></div>
+          <div class="ps-stat"><small>通算Score</small><strong class={amountClass(Number(g.total))}>{formatAmount(Number(g.total))}</strong></div>
+        </div>
       </div>
 
       {nothing && <p class="muted">まだ記録がありません</p>}

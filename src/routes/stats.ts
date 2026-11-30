@@ -8,6 +8,7 @@ import { PLAYER_KEY, PLAYER_NAME } from './scores'
 import { requireAdmin } from '../lib/session'
 import { foul } from '../lib/foul'
 import { loadPlayerTitles, loadShownTitles, withTitles } from '../lib/title-store'
+import { expOf, levelOf } from '../lib/level'
 
 // イベントの順位・トーナメントの申し込みで、同じ人を判定するキー（スコアの PLAYER_KEY と同じ形）
 import { EVENT_KEY, ENTRY_KEY } from '../lib/keys'
@@ -71,6 +72,8 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
      )
      SELECT COUNT(*) AS count,
        COALESCE(SUM(rank = 1), 0) AS firsts,
+       COALESCE(SUM(rank * 2 <= players), 0) AS top_half,
+       MIN(played_on) AS first_day,
        AVG(rank) AS avg_rank,
        AVG(players) AS avg_players,
        COALESCE(SUM(amount), 0) AS total,
@@ -146,6 +149,18 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
   ).map((r) => ({ ...r, status: statusOf(r, today) }))
 
   // 確定した月間リングだけを集計する
+  const ev = eventSummary(eventRows.results as EventRow[])
+  const tm = tournamentSummary(entryRows.results as EntryRow[], matchRows.results as MatchRow[])
+  // プロフィールのレベル（EXP は回数の足し算。順位は「その日の参加人数の上位半分」で数える）
+  const level = levelOf(expOf({
+    games: Number(g.count ?? 0),
+    topHalf: Number(g.top_half ?? 0),
+    firsts: Number(g.firsts ?? 0),
+    wins: Number(g.wins ?? 0),
+    cups: ev.count + tm.list.filter((t) => t.best !== null).length,
+    cupWins: ev.list.filter((e) => e.place === 1).length + tm.firsts,
+    cupSeconds: ev.list.filter((e) => e.place === 2).length + tm.seconds,
+  }))
   const cutoff = latestClosedPeriod(today)
   const closed = ringList.filter((r) => r.period <= cutoff)
   const average = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null)
@@ -162,6 +177,7 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
     games: {
       count: g.count ?? 0,
       firsts: g.firsts ?? 0,
+      top_half: g.top_half ?? 0,
       avg_rank: g.avg_rank,
       avg_players: g.avg_players,
       total: g.total ?? 0,
@@ -175,8 +191,11 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
       avg_players: average(closed.map((r) => r.players)),
     },
     ring_list: ringList,
-    events: eventSummary(eventRows.results as EventRow[]),
-    tournaments: tournamentSummary(entryRows.results as EntryRow[], matchRows.results as MatchRow[]),
+    events: ev,
+    tournaments: tm,
+    level,
+    // はじめて記録がある月（月間リング・イベント・1on1 のうちいちばん早い日）
+    since: [g.first_day as string | null, ...ev.list.map((e) => e.held_on), ...tm.list.map((t) => t.held_on)].filter((d): d is string => !!d).sort()[0]?.slice(0, 7) ?? null,
   }
 }
 

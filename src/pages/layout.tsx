@@ -88,7 +88,7 @@ function Ogp() {
   )
 }
 
-const FONT_CSS ='https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap'
+const FONT_CSS ='https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&family=Cinzel:wght@700&display=swap'
 
 // 全ページ共通の外枠
 export const renderer = jsxRenderer(
