@@ -21,17 +21,16 @@ export const HalfPage = () => (
 
     <h2>順位表</h2>
     <div class="card table-card">
-      <table class="standings">
-        <thead>
-          <tr>
-            <th class="col-rank">順位</th>
-            <th>名前</th>
-            <th class="col-num">合計Score</th>
-            <th class="col-num">参加回数</th>
-          </tr>
-        </thead>
-        <tbody id="standings-body"></tbody>
-      </table>
+      {/* 順位表（行は ranking.js・half.js が common.js の standingRow で作る）。称号は名前の上、ネームプレートは行の背景 */}
+      <div class="rank-list" role="table" aria-label="順位表">
+        <div class="rank-head" role="row">
+          <span role="columnheader">順位</span>
+          <span role="columnheader">名前</span>
+          <span role="columnheader" class="rr-num">合計Score</span>
+          <span role="columnheader" class="rr-num">参加</span>
+        </div>
+        <div id="standings-body" class="rank-rows" role="rowgroup"></div>
+      </div>
       <p id="empty" class="muted empty-note" hidden>この半期の記録はまだありません</p>
     </div>
   </div>

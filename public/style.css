@@ -873,22 +873,27 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .dev-login-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .dev-login-buttons .btn { flex: 1; min-width: 140px; }
 
-/* 順位表の称号とネームプレート（札の見た目は titles.css） */
-.standings tr.title-row td { padding: 10px 10px 0; border-bottom: none; }
-.standings tr.title-row + tr td { padding-top: 6px; }
-/* 称号の行と名前の行で1枚の板に見えるよう、行ごとのふちの線（titles.css の .tt-np）は付けない */
-/* 板どうしの区切り：板のいちばん上の行の上ふちにうすい光、いちばん下の行の下ふちに細い影（白い太線は入れない） */
-.standings tr.tt-np { background: var(--bg); box-shadow: none; }
-.standings tr.tt-np td { border-bottom: none; }
-.standings tr.tt-np.np-top td { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
-.standings tr.tt-np:not(.title-row) td { border-bottom: 1px solid rgba(0, 0, 0, 0.35); }
-.standings tr.tt-np.tt-light:not(.title-row) td { border-bottom-color: rgba(0, 0, 0, 0.14); }
-.standings tr.tt-np.tt-light.np-top td { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7); }
-/* 表のいちばん下の行には、下の線を付けない */
-.standings tr.tt-np:last-child td { border-bottom: none; }
-.standings tr.tt-np .name-btn, .standings tr.tt-np td.col-num { color: var(--nm); }
-.standings tr.tt-np td.plus { color: var(--plus); }
-.standings tr.tt-np td.minus { color: var(--minus); }
+/* 順位表（月間リング・半期）：1行ずつの並び。上の段に称号、下の段に順位・名前・合計Score・参加回数 */
+.rank-list { padding: 2px 8px 6px; }
+.rank-head, .rrow { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto 2.6em; align-items: center; column-gap: 10px; }
+.rank-head { padding: 10px 8px 8px; font-size: 0.8rem; color: var(--muted); border-bottom: 1px solid var(--line); }
+.rank-head > span:first-child { text-align: center; }
+.rank-rows { display: grid; }
+.rrow { grid-template-areas: "title title title title" "rank name score days"; row-gap: 6px; padding: 10px 8px; }
+.rrow:not(.tt-np) + .rrow:not(.tt-np) { border-top: 1px solid var(--line); }
+.rrow.mine:not(.tt-np) { background: rgba(243, 199, 90, 0.18); }
+.rr-title { grid-area: title; display: flex; min-width: 0; }
+.rr-rank { grid-area: rank; display: flex; justify-content: center; }
+.rr-name { grid-area: name; min-width: 0; overflow-wrap: anywhere; color: var(--nm, var(--ink)); }
+.rr-name .name-btn { color: inherit; }
+.rr-score { grid-area: score; font-weight: bold; }
+.rr-days { grid-area: days; color: var(--nm, var(--ink-sub)); }
+.rr-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* ネームプレートの人：行全体が角を切った1枚の板。板と板のあいだは少しあける */
+.rrow.tt-np { margin: 4px 0; }
+.rrow.tt-np .rank-chip:not(.rank-1):not(.rank-2):not(.rank-3) { color: var(--nm); }
+.rrow.tt-np .rr-score.plus { color: var(--plus); }
+.rrow.tt-np .rr-score.minus { color: var(--minus); }
 
 /* マイページ：名前の上の称号と、ネームプレート */
 .me-body > .me-nameplate { display: grid; justify-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: -4px auto 12px; }
@@ -945,7 +950,3 @@ body[data-edit="1"] main { padding-bottom: 72px; }
   display: inline-flex; align-items: center; height: 26px; padding: 0 14px; border-radius: 6px;
   border: 1.5px dashed var(--border); background: var(--paper); color: var(--muted); font-size: 0.85rem; font-weight: bold; letter-spacing: 0.06em;
 }
-.standings tr.tt-np .rank-chip:not(.rank-1):not(.rank-2):not(.rank-3) { color: var(--nm); }
-.standings tr.tt-np td.col-name { color: var(--nm); }
-/* 自分の行の薄い金色は、ネームプレートの色を薄めてしまうので、板の行には付けない */
-.standings tr.tt-np.mine td { background: transparent; }

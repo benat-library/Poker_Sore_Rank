@@ -276,6 +276,7 @@ function fillInfoForm(info) {
   const desc = document.getElementById('info-description');
   if (desc) desc.value = info.description || '';
   document.getElementById('info-title-name').value = info.title_name || '';
+  document.getElementById('info-title-look').value = info.title_look || '';
 }
 
 // ---- ブラインドストラクチャー（イベント・トーナメント共通） ----
@@ -379,6 +380,7 @@ function bindInfoForm(path, done) {
         // 説明文の欄があるとき（イベント）だけ送る
         ...(desc ? { description: desc.value } : {}),
         title_name: document.getElementById('info-title-name').value,
+        title_look: document.getElementById('info-title-look').value,
       });
       showMessage('保存しました');
       form.closest('details').open = false;
@@ -449,4 +451,19 @@ async function confirmLinkedUser(name) {
     ? `「${name}」は、ポーカーアプリにログインしたことのある部員の中に見つかりません。`
     : `「${name}」という名前の部員が複数いるため、どの部員か判定できません。`;
   return confirm(`⚠ 注意\n${reason}\nこのまま追加すると、部員とひも付かない参加者として登録されます（intra名のつづり・大文字小文字を確認してください）。\n\n追加しますか？`);
+}
+
+// ---- 順位表の1行（月間リング・半期ランキング共通） ----
+// 上の段に称号（あれば）、下の段に順位・名前・合計Score・参加回数。ネームプレートを選んだ人は、行全体がその色の板になる
+// nameNode：名前の部分（ボタンなど）。row：{ title, plate, total, days }
+function standingRow(row, rank, nameNode, mine) {
+  const plate = window.Titles ? Titles.plateClass(row.plate) : '';
+  const badge = window.Titles ? Titles.badge(row.title) : null;
+  return el('div', { class: ['rrow', plate, plate ? 'tt-np-cut' : '', mine ? 'mine' : ''].filter(Boolean).join(' '), role: 'row' },
+    badge ? el('div', { class: 'rr-title tt-small' }, badge) : null,
+    el('span', { class: 'rr-rank', role: 'cell' }, el('span', { class: rank <= 3 ? `rank-chip rank-${rank}` : 'rank-chip' }, rank)),
+    el('span', { class: 'rr-name', role: 'cell' }, nameNode),
+    el('span', { class: `rr-num rr-score ${amountClass(row.total)}`, role: 'cell' }, formatAmount(row.total)),
+    el('span', { class: 'rr-num rr-days', role: 'cell' }, row.days)
+  );
 }

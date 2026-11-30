@@ -50,7 +50,7 @@ export const TournamentPage = ({ id }: { id: number }) => (
       </div>
     </section>
 
-    <InfoForm label="大会" description />
+    <InfoForm label="大会" kind="tour" description />
 
     <BlindStructure />
 

@@ -1,3 +1,4 @@
+import { CUP_TYPES, DEFAULT_EVENT_LOOK, DEFAULT_TOUR_LOOK } from '../lib/titles'
 // 複数の画面で使う部品（サーバーで画面を作るとき用）
 
 // 一覧は10件ずつ表示する（public/common.js の PAGE_SIZE と同じ）
@@ -81,3 +82,16 @@ export const IconMe = () => (
     <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
   </Svg>
 )
+
+// 大会の称号の型を選ぶプルダウン（空なら決まった型。イベントはチケット（ノーマル）、1on1 は対戦チケット（赤））
+export const CupLookSelect = ({ id, kind }: { id: string; kind: 'event' | 'tour' }) => {
+  const def = CUP_TYPES.find((t) => t.key === (kind === 'event' ? DEFAULT_EVENT_LOOK : DEFAULT_TOUR_LOOK))!
+  return (
+    <select id={id}>
+      <option value="">決まった型（{def.name}）</option>
+      {CUP_TYPES.map((t) => (
+        <option value={t.key}>{t.name}</option>
+      ))}
+    </select>
+  )
+}

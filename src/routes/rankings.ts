@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateDescription, validateKind, validatePeriod, validatePlayedOn, validateRankingName, validateTitleName } from '../lib/validation'
+import { validateDescription, validateKind, validatePeriod, validatePlayedOn, validateRankingName, validateTitleLook, validateTitleName } from '../lib/validation'
 import { closedOnOf, graceEndOf, lastDayOf, monthlyTitle, statusOf, todayJst, type RankingInfo } from '../lib/period'
 import { REBUY_CHIPS, START_CHIPS } from '../lib/rules'
 import { auditStmt } from '../lib/audit'
@@ -65,6 +65,7 @@ rankings.post('/', requireAdmin, async (c) => {
   let capacity: number | null = null
   let description: string | null = null
   let titleName: string | null = null
+  let titleLook: string | null = null
   if (kind.value === 'monthly') {
     const p = validatePeriod(body.period)
     if (!p.ok) return errorJson(c, 400, p.error)
@@ -98,6 +99,9 @@ rankings.post('/', requireAdmin, async (c) => {
     const t = validateTitleName(body.title_name)
     if (!t.ok) return errorJson(c, 400, t.error)
     titleName = t.value ?? null
+    const look = validateTitleLook(body.title_look)
+    if (!look.ok) return errorJson(c, 400, look.error)
+    titleLook = look.value ?? null
   }
 
   const createdAt = new Date().toISOString()
@@ -106,7 +110,7 @@ rankings.post('/', requireAdmin, async (c) => {
     // 作成と操作履歴の記録を1つのトランザクションで行う
     const [inserted] = await c.env.DB.batch<{ id: number }>([
       c.env.DB.prepare(
-        'INSERT INTO rankings (name, kind, period, held_on, capacity, description, title_name, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
+        'INSERT INTO rankings (name, kind, period, held_on, capacity, description, title_name, title_look, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
       ).bind(
         name,
         kind.value,
@@ -115,10 +119,11 @@ rankings.post('/', requireAdmin, async (c) => {
         capacity,
         description,
         titleName,
+        titleLook,
         createdAt,
         actor
       ),
-      auditStmt(c.env.DB, actor, 'create', 'ranking', null, null, { name, kind: kind.value, period, held_on: heldOn, capacity, description, title_name: titleName }),
+      auditStmt(c.env.DB, actor, 'create', 'ranking', null, null, { name, kind: kind.value, period, held_on: heldOn, capacity, description, title_name: titleName, title_look: titleLook }),
     ])
     const id = inserted.results[0].id
     return c.json(withStatus({ id, name, kind: kind.value, period, held_on: heldOn, capacity, event_status: 'entry', created_at: createdAt, participants: 0, winner: null, entered: 0 }), 201)

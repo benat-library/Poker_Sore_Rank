@@ -40,7 +40,7 @@ export const EventPage = ({ id }: { id: number }) => (
       </div>
     </section>
 
-    <InfoForm label="イベント" description />
+    <InfoForm label="イベント" kind="event" description />
 
     <BlindStructure />
 

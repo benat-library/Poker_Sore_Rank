@@ -281,3 +281,23 @@ test('図鑑と判定の名前・条件がずれていない（大会・特別�
   // 図鑑のキーは重ならない
   assert.equal(new Set(TITLE_CATALOG.map((c) => c.key)).size, TITLE_CATALOG.length)
 })
+
+test('大会の称号の型：選んだ型で付く。選んでいない・おかしな値なら、イベントはチケット（ノーマル）、1on1 は対戦チケット（赤）', () => {
+  const base = { id: 3, name: '新歓リング', date: '2026-04-12', status: 'finished', players: 2 }
+  const t = computeTitles(input({ events: [
+    { ...base, player_key: 'a', place: 1, look: 'sakura' },
+    { ...base, player_key: 'b', place: 2, look: 'sakura' },
+  ] }))
+  assert.deepEqual([t.get('a')![0].family, t.get('a')![0].look, t.get('a')![0].rank], ['ticket', 'sakura', 1])
+  assert.deepEqual([t.get('b')![0].look, t.get('b')![0].rank], ['sakura', 2])
+  const none = computeTitles(input({ events: [{ ...base, player_key: 'a', place: 1, look: null }] }))
+  assert.deepEqual([none.get('a')![0].family, none.get('a')![0].look], ['ticket', 'normal'])
+  const bad = computeTitles(input({ events: [{ ...base, player_key: 'a', place: 1, look: 'rainbow' }] }))
+  assert.equal(bad.get('a')![0].look, 'normal')
+  const tour = computeTitles(input({
+    tourEntries: [1, 2].map((n) => ({ id: 5, name: '冬の陣', date: '2026-12-20', status: 'finished', entry_id: n, player_key: `p${n}`, look: null })),
+    tourMatches: [{ tournament_id: 5, round: 1, player1_entry_id: 1, player2_entry_id: 2, winner_entry_id: 1 }],
+  }))
+  assert.deepEqual([tour.get('p1')![0].family, tour.get('p1')![0].look, tour.get('p1')![0].rank], ['vs', 'vs-red', 1])
+  assert.deepEqual([tour.get('p2')![0].look, tour.get('p2')![0].rank], ['vs-red', 2])
+})

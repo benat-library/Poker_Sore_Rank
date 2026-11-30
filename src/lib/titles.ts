@@ -22,10 +22,10 @@ export type RingInfo = { id: number; period: string; closed: boolean; closed_on:
 export type TermInfo = { term: string; label: string; periods: string[]; closed: boolean; closed_on: string; valid_to: string }
 
 // イベントの参加（place：順位。飛ぶまでは null。players：参加人数）
-export type EventEntry = { id: number; name: string; date: string; status: string; player_key: string; place: number | null; players: number }
+export type EventEntry = { id: number; name: string; date: string; status: string; player_key: string; place: number | null; players: number; look: string | null }
 
 // 1on1 トーナメントの参加と対戦
-export type TourEntry = { id: number; name: string; date: string; status: string; entry_id: number; player_key: string }
+export type TourEntry = { id: number; name: string; date: string; status: string; entry_id: number; player_key: string; look: string | null }
 export type TourMatch = { tournament_id: number; round: number; player1_entry_id: number | null; player2_entry_id: number | null; winner_entry_id: number | null }
 
 export type TitleInput = {
@@ -46,7 +46,7 @@ export type TitleInput = {
 
 // 札の型（デザイン）。metal：勝ちの段、wa：参加の段、ribbon：偉業、prism：特別な3つ、wappen：続けて出る、
 // neon：月間1位の回数、sash：期間限定、ticket：イベント・1on1（ユニーク）、dot：ネタ枠
-export type Family = 'metal' | 'wa' | 'ribbon' | 'prism' | 'wappen' | 'neon' | 'sash' | 'ticket' | 'dot'
+export type Family = 'metal' | 'wa' | 'ribbon' | 'prism' | 'wappen' | 'neon' | 'sash' | 'ticket' | 'dot' | 'vs' | 'plaque' | 'pennant' | 'medal'
 
 export type Title = {
   key: string // 称号を見分けるキー（例：win:5、ring-king:2026-10）
@@ -57,6 +57,7 @@ export type Title = {
   seal?: string // 和の勝負札の判子の字
   sub?: string // カジノメタルの英字
   ym?: [string, string] // チケットの半券に刷る年と月
+  rank?: 1 | 2 // 大会の称号：優勝は1、準優勝は2（金と銀で見た目を分ける）
   cond: string // 取った条件（マイページで見せる）
   weight: number // 自動で選ぶときの格（大きいほど上）
   on: string // 取った日（YYYY-MM-DD）
@@ -123,6 +124,39 @@ export const PLATES = [
 ] as const
 
 export const NO_TITLE = 'none' // 「付けない」を選んだとき
+
+// 大会の称号の型（大会ごとに、作るときに選ぶ。どの型も優勝と準優勝の見た目を1組ずつ持つ）
+// family：札の描き方、key：大会に保存する値（rankings.title_look・tournaments.title_look）
+export const CUP_TYPES = [
+  { key: 'normal', name: 'チケット（ノーマル）', family: 'ticket' },
+  { key: 'sakura', name: 'チケット（桜）', family: 'ticket' },
+  { key: 'hanabi', name: 'チケット（花火）', family: 'ticket' },
+  { key: 'momiji', name: 'チケット（紅葉）', family: 'ticket' },
+  { key: 'yuki', name: 'チケット（雪）', family: 'ticket' },
+  { key: 'trump', name: 'チケット（トランプ）', family: 'ticket' },
+  { key: 'navy-stripe', name: 'チケット（紺ストライプ）', family: 'ticket' },
+  { key: 'vs-red', name: '対戦チケット（赤）', family: 'vs' },
+  { key: 'vs-navy', name: '対戦チケット（紺）', family: 'vs' },
+  { key: 'vs-green', name: '対戦チケット（緑）', family: 'vs' },
+  { key: 'vs-purple', name: '対戦チケット（紫）', family: 'vs' },
+  { key: 'plaque', name: '銘板', family: 'plaque' },
+  { key: 'pennant', name: 'ペナント', family: 'pennant' },
+  { key: 'medal', name: 'メダル', family: 'medal' },
+] as const
+// 型を選ばなかったときの型
+export const DEFAULT_EVENT_LOOK = 'normal'
+export const DEFAULT_TOUR_LOOK = 'vs-red'
+
+// 大会の型のキーが正しいか
+export function isCupType(key: unknown): key is (typeof CUP_TYPES)[number]['key'] {
+  return typeof key === 'string' && CUP_TYPES.some((t) => t.key === key)
+}
+
+// 大会の称号の札の family と look（型が消えた・不正なときは決まった型）
+function cupLook(look: string | null, fallback: string): { family: Family; look: string } {
+  const t = CUP_TYPES.find((x) => x.key === look) ?? CUP_TYPES.find((x) => x.key === fallback)!
+  return { family: t.family, look: t.key }
+}
 
 // ---- 計算の部品 ----
 
@@ -316,9 +350,9 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
   // イベント（終了したものの優勝・準優勝。一番槍は順位が付いた時点で）
   for (const e of input.events) {
     const [y, m] = e.date.split('-')
-    const ticket = { family: 'ticket' as const, icon: 'trophy', ym: [y, m] as [string, string], on: e.date }
-    if (e.status === 'finished' && e.place === 1) add(e.player_key, { ...ticket, key: `event:${e.id}:win`, label: `${e.name} 優勝`, look: 'cream', cond: `イベント「${e.name}」で優勝`, weight: 88 })
-    if (e.status === 'finished' && e.place === 2) add(e.player_key, { ...ticket, key: `event:${e.id}:final`, label: `${e.name} 準優勝`, look: 'blue', cond: `イベント「${e.name}」で準優勝`, weight: 84 })
+    const ticket = { ...cupLook(e.look, DEFAULT_EVENT_LOOK), icon: 'trophy', ym: [y, m] as [string, string], on: e.date }
+    if (e.status === 'finished' && e.place === 1) add(e.player_key, { ...ticket, rank: 1, key: `event:${e.id}:win`, label: `${e.name} 優勝`, cond: `イベント「${e.name}」で優勝`, weight: 88 })
+    if (e.status === 'finished' && e.place === 2) add(e.player_key, { ...ticket, rank: 2, key: `event:${e.id}:final`, label: `${e.name} 準優勝`, cond: `イベント「${e.name}」で準優勝`, weight: 84 })
     if (e.place !== null && e.place === e.players && e.players >= 2) add(e.player_key, { key: `first-out:${e.id}`, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ', weight: 5, on: e.date })
   }
 
@@ -335,11 +369,11 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     const champion = t.status === 'finished' ? final.winner_entry_id : null
     for (const entry of entries) {
       if (entry.entry_id !== final.player1_entry_id && entry.entry_id !== final.player2_entry_id) continue
-      const base = { family: 'ticket' as const, icon: 'trophy', ym: [y, m] as [string, string], on: t.date }
-      if (entry.entry_id === champion) add(entry.player_key, { ...base, key: `tour:${tourId}:win`, label: `${t.name} 優勝`, look: 'gold', cond: `1on1「${t.name}」で優勝`, weight: 88 })
+      const base = { ...cupLook(t.look, DEFAULT_TOUR_LOOK), icon: 'trophy', ym: [y, m] as [string, string], on: t.date }
+      if (entry.entry_id === champion) add(entry.player_key, { ...base, rank: 1, key: `tour:${tourId}:win`, label: `${t.name} 優勝`, cond: `1on1「${t.name}」で優勝`, weight: 88 })
       // 決勝の前は「決勝進出」、決勝で負けたら「準優勝」
-      else if (champion !== null) add(entry.player_key, { ...base, key: `tour:${tourId}:final`, label: `${t.name} 準優勝`, look: 'pink', cond: `1on1「${t.name}」で準優勝`, weight: 84 })
-      else add(entry.player_key, { ...base, key: `tour:${tourId}:final`, label: `${t.name} 決勝進出`, look: 'pink', cond: `1on1「${t.name}」で決勝に進む`, weight: 84 })
+      else if (champion !== null) add(entry.player_key, { ...base, rank: 2, key: `tour:${tourId}:final`, label: `${t.name} 準優勝`, cond: `1on1「${t.name}」で準優勝`, weight: 84 })
+      else add(entry.player_key, { ...base, rank: 2, key: `tour:${tourId}:final`, label: `${t.name} 決勝進出`, cond: `1on1「${t.name}」で決勝に進む`, weight: 84 })
     }
   }
 

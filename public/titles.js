@@ -20,6 +20,8 @@
     'New Tegomin': 'New+Tegomin',
     DotGothic16: 'DotGothic16',
     'Shippori Mincho': 'Shippori+Mincho:wght@800',
+    'Zen Kaku Gothic New': 'Zen+Kaku+Gothic+New:wght@900',
+    Anton: 'Anton',
   };
   // 称号ごとに使うフォント
   function fontsOf(t) {
@@ -33,6 +35,10 @@
       case 'wappen': return ['Yusei Magic'];
       case 'neon': return ['Zen Maru Gothic'];
       case 'ticket': return t.look === 'royal' ? ['New Tegomin', 'Cinzel'] : ['New Tegomin'];
+      case 'vs': return ['Zen Kaku Gothic New', 'Anton', 'Cinzel'];
+      case 'plaque': return ['Zen Old Mincho', 'Cinzel'];
+      case 'pennant': return ['Zen Kaku Gothic New', 'Cinzel'];
+      case 'medal': return ['Murecho', 'Cinzel'];
       case 'dot': return ['DotGothic16'];
       case 'sash': return ['Shippori Mincho'];
       default: return [];
@@ -131,7 +137,30 @@
         // ロイヤルフラッシュ：金の箔押しの文字と、10・J・Q・K・A のトランプの扇
         const royal = look === 'royal';
         const text = royal ? `<span class="tt-c tt-t tt-rt-txt" data-t="${L}">${L}</span><span class="tt-rt-fan" aria-hidden="true"><i>10</i><i>J</i><i>Q</i><i>K</i><i>A</i></span>` : `<span class="tt-c tt-rt-txt">${L}</span>`;
-        return `<span class="tt-rt tt-rt-${look}"><span class="tt-rt-in"><span class="tt-rt-stub"><span class="tt-c tt-rt-y">${esc(y)}</span><span class="tt-c tt-rt-m">${esc(m)}</span></span><span class="tt-rt-main">${text}</span></span></span>`;
+        // 大会の称号の型（紙の色と柄）。ノーマルは優勝がクリーム色、準優勝が青い紙。tt-rk-1・2 で金と銀を分ける
+        const TICKET = { normal: [t.rank === 2 ? 'blue' : 'cream', ''], sakura: ['sakura', 'sakura'], hanabi: ['hanabi', 'hanabi'], momiji: ['momiji', 'momiji'], yuki: ['yuki', 'yuki'], trump: ['cream', 'trump'], 'navy-stripe': ['navy', 'stripe'] };
+        const [paper, pat] = TICKET[look] || [look, ''];
+        const cls = `tt-rt tt-rt-${paper}${pat ? ` tt-rt-p-${pat}` : ''}${t.rank ? ` tt-rk-${t.rank}` : ''}`;
+        return `<span class="${cls}"><span class="tt-rt-in"><span class="tt-rt-stub"><span class="tt-c tt-rt-y">${esc(y)}</span><span class="tt-c tt-rt-m">${esc(m)}</span></span><span class="tt-rt-main">${text}</span></span></span>`;
+      }
+      case 'vs': {
+        // 1on1 の対戦チケット。VS は半券と大会名の境目に重ねる
+        const [y, m] = t.ym || ['', ''];
+        const color = look.replace(/^vs-/, '');
+        return `<span class="tt-rv tt-rv-${color} tt-rk-${t.rank || 1}"><span class="tt-rv-in"><span class="tt-rv-stub"><span class="tt-c tt-rv-y">${esc(y)}</span><span class="tt-c tt-rv-m">${esc(m)}</span></span><span class="tt-rv-main"><span class="tt-c tt-rv-txt">${L}</span></span><span class="tt-rv-vs">VS</span></span></span>`;
+      }
+      case 'plaque': {
+        const [y, m] = t.ym || ['', ''];
+        return `<span class="tt-pq tt-pq-${t.rank === 2 ? 'silver' : 'gold'}"><span class="tt-pq-in"><span class="tt-c tt-pq-txt">${L}</span><span class="tt-pq-date"><span class="tt-c">${esc(y)}</span><span class="tt-c">${esc(m)}</span></span></span></span>`;
+      }
+      case 'pennant': {
+        const [y, m] = t.ym || ['', ''];
+        return `<span class="tt-pn tt-pn-${t.rank === 2 ? 'navy' : 'red'}"><span class="tt-pn-pole"></span><span class="tt-pn-in"><span class="tt-pn-date"><span class="tt-c">${esc(y)}</span><span class="tt-c">${esc(m)}</span></span><span class="tt-c tt-pn-txt">${L}</span></span></span>`;
+      }
+      case 'medal': {
+        const [y, m] = t.ym || ['', ''];
+        const rank = t.rank === 2 ? 2 : 1;
+        return `<span class="tt-md tt-md-${rank}"><span class="tt-md-coin"><span class="tt-c">${rank}</span></span><span class="tt-md-band"><span class="tt-c tt-md-txt">${L}</span><span class="tt-c tt-md-date">${esc(y)}.${esc(m)}</span></span></span>`;
       }
       case 'dot':
         return `<span class="tt-rp tt-rp-${look}"><span class="tt-rp-w"><span class="tt-rp-b"><span class="tt-rp-ico">${pixelSvg(t.icon)}</span><span class="tt-c tt-rp-txt">${L}</span></span></span></span>`;
@@ -147,7 +176,7 @@
     let text = '';
     for (const t of titles) {
       fontsOf(t).forEach((f) => families.add(f));
-      text += `${t.label}${t.seal || ''}${t.sub || ''}${(t.ym || []).join('')}${t.look === 'royal' ? '10JQKA' : ''}`;
+      text += `${t.label}${t.seal || ''}${t.sub || ''}${(t.ym || []).join('')}${t.look === 'royal' ? '10JQKA' : ''}${t.family === 'vs' ? 'VS' : ''}${t.rank || ''}.`;
     }
     if (families.size === 0) return;
     const chars = [...new Set([...text])].sort().join('');

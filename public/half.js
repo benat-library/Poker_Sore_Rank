@@ -17,21 +17,9 @@ async function load() {
 
     // 合計が同じ人は同順位にする（例：1位, 2位, 2位, 4位）
     let rank = 0;
-    // 称号がある人は、名前の行の上に称号だけの行を足す。ネームプレートを選んだ人は、2行とも背景をその色にする
-    const rows = data.rows.flatMap((row, i) => {
+    const rows = data.rows.map((row, i) => {
       if (i === 0 || row.total !== data.rows[i - 1].total) rank = i + 1;
-      const plate = Titles.plateClass(row.plate);
-      const badge = Titles.badge(row.title);
-      const main = el('tr', { class: [row.player_key === me.id ? 'mine' : '', plate, plate && !badge ? 'np-top' : ''].filter(Boolean).join(' ') },
-        el('td', { class: 'col-rank' }, el('span', { class: rank <= 3 ? `rank-chip rank-${rank}` : 'rank-chip' }, rank)),
-        el('td', { class: 'col-name' }, row.user_name),
-        el('td', { class: `col-num ${amountClass(row.total)}` }, formatAmount(row.total)),
-        el('td', { class: 'col-num' }, row.days)
-      );
-      if (!badge) return [main];
-      const titleRow = el('tr', { class: ['title-row', row.player_key === me.id ? 'mine' : '', plate, plate ? 'np-top' : ''].filter(Boolean).join(' ') },
-        el('td', { colspan: '4', class: 'col-title tt-small' }, badge));
-      return [titleRow, main];
+      return standingRow(row, rank, row.user_name, row.player_key === me.id);
     });
     document.getElementById('standings-body').replaceChildren(...rows);
     document.getElementById('empty').hidden = rows.length > 0;

@@ -1,4 +1,5 @@
 import { MAX_BLIND_MINUTES } from './rules'
+import { isCupType } from './titles'
 
 // 入力値の検証。成功時は { ok: true, value }、失敗時は { ok: false, error: 日本語の理由 } を返す
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -171,4 +172,12 @@ export function validateSpecialLabel(value: unknown): Result<string> {
   if (text === '') return { ok: false, error: '称号の文字を入力してください' }
   if ([...text].length > MAX_SPECIAL_LABEL) return { ok: false, error: `称号の文字は${MAX_SPECIAL_LABEL}文字以内で入力してください` }
   return { ok: true, value: text }
+}
+
+// 大会の称号の型（空なら null＝決まった型、送られてこなければ undefined＝変えない）
+export function validateTitleLook(value: unknown): Result<string | null | undefined> {
+  if (value === undefined) return { ok: true, value: undefined }
+  if (value === null || value === '') return { ok: true, value: null }
+  if (!isCupType(value)) return { ok: false, error: '称号の型が正しくありません' }
+  return { ok: true, value }
 }

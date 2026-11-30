@@ -164,6 +164,92 @@
 .tt-sa-crimson { --fill: #9e0f25; --gl: #f0c450; } .tt-sa-royal { --fill: #1f3b8a; --gl: #f0c450; }
 
 
+/* 大会の称号（チケット）：紙とインクの色、柄 */
+.tt-rt-navy { --paper: #1f2d5c; --ink: #f3dc96; }
+.tt-rt-red { --paper: #8f1424; --ink: #f6e2a8; }
+.tt-rt-black { --paper: #1f1d22; --ink: #e8c45a; }
+.tt-rt-sakura { --paper: #fbe4ea; --ink: #9b2c4f; }
+.tt-rt-hanabi { --paper: #141d3d; --ink: #f3cf62; }
+.tt-rt-momiji { --paper: #f6dcc3; --ink: #8a2a0a; }
+.tt-rt-yuki { --paper: #cfe0f2; --ink: #1d3a6b; }
+.tt-rt-p-stripe .tt-rt-in { background: repeating-linear-gradient(135deg, rgba(0,0,0,.07) 0 2px, transparent 2px 8px), var(--paper); }
+.tt-rt-p-trump .tt-rt-in { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2728%27%20height%3D%2728%27%20viewBox%3D%270%200%2028%2028%27%3E%3Cg%20fill-opacity%3D%27.12%27%3E%3Cpath%20fill%3D%27%23a81d2a%27%20transform%3D%27translate%282%202%29%20scale%28.45%29%27%20d%3D%27M12%2021C6%2016.5%202.5%2013%202.5%208.8%202.5%206%204.7%203.8%207.4%203.8c1.9%200%203.6%201%204.6%202.6%201-1.6%202.7-2.6%204.6-2.6%202.7%200%204.9%202.2%204.9%205%200%204.2-3.5%207.7-9.5%2012.2z%27/%3E%3Cpath%20fill%3D%27%23111%27%20transform%3D%27translate%2816%2016%29%20scale%28.45%29%27%20d%3D%27M12%202C9%206%204%209%204%2013.5%204%2016%206%2018%208.5%2018c1.3%200%202.4-.5%203-1.2-.3%202-1%203.4-2.3%204.7h5.6c-1.3-1.3-2-2.7-2.3-4.7.6.7%201.7%201.2%203%201.2%202.5%200%204.5-2%204.5-4.5C20%209%2015%206%2012%202z%27/%3E%3C/g%3E%3C/svg%3E") 0 0 / 28px 28px, var(--paper); }
+.tt-rt-p-sakura .tt-rt-in { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2728%27%20height%3D%2728%27%20viewBox%3D%270%200%2028%2028%27%3E%3Cg%20fill%3D%27%23e889a6%27%20fill-opacity%3D%27.2%27%20transform%3D%27translate%2814%2014%29%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%272.6%27%20ry%3D%274.2%27%20transform%3D%27rotate%280%29%27/%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%272.6%27%20ry%3D%274.2%27%20transform%3D%27rotate%2872%29%27/%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%272.6%27%20ry%3D%274.2%27%20transform%3D%27rotate%28144%29%27/%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%272.6%27%20ry%3D%274.2%27%20transform%3D%27rotate%28216%29%27/%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%272.6%27%20ry%3D%274.2%27%20transform%3D%27rotate%28288%29%27/%3E%3Ccircle%20r%3D%271.6%27%20fill%3D%27%23fff3%27%20/%3E%3C/g%3E%3C/svg%3E") 0 0 / 28px 28px, var(--paper); }
+.tt-rt-p-hanabi .tt-rt-in { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cg%20stroke%3D%27%23f3cf62%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%271%27%20stroke-linecap%3D%27round%27%20transform%3D%27translate%2816%2016%29%27%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%280%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%2830%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%2860%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%2890%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%28120%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%28150%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%28180%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%28210%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%28240%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%28270%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%28300%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%27-3%27%20x2%3D%270%27%20y2%3D%27-10%27%20transform%3D%27rotate%28330%29%27/%3E%3C/g%3E%3C/svg%3E") 0 0 / 32px 32px, var(--paper); }
+.tt-rt-p-momiji .tt-rt-in { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2728%27%20height%3D%2728%27%20viewBox%3D%270%200%2028%2028%27%3E%3Cpath%20fill%3D%27%23c2410c%27%20fill-opacity%3D%27.14%27%20transform%3D%27translate%2814%2015%29%20scale%28.55%29%27%20d%3D%27M0-16%203-7%2010-11%207-3%2015-2%208%203%2011%2010%203%207%201%2016-1%2016-3%207-11%2010-8%203-15-2-7-3-10-11-3-7z%27/%3E%3C/svg%3E") 0 0 / 28px 28px, var(--paper); }
+.tt-rt-p-yuki .tt-rt-in { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2728%27%20height%3D%2728%27%20viewBox%3D%270%200%2028%2028%27%3E%3Cg%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%27.7%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20transform%3D%27translate%2814%2014%29%27%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%280%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%2860%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%28120%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%28180%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%28240%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%28300%29%27/%3E%3C/g%3E%3C/svg%3E") 0 0 / 28px 28px, var(--paper); }
+/* 柄の上でも文字が読めるよう、文字のまわりを紙の色でふちどる */
+[class*="tt-rt-p-"] .tt-rt-txt, [class*="tt-rt-p-"] .tt-rt-y, [class*="tt-rt-p-"] .tt-rt-m { text-shadow: 0 0 2px var(--paper), 0 0 4px var(--paper), 0 0 7px var(--paper); }
+.tt-rt-hanabi .tt-rt-stub, .tt-rt-navy .tt-rt-stub, .tt-rt-red .tt-rt-stub, .tt-rt-black .tt-rt-stub { border-right-color: rgba(255,255,255,.4); }
+
+/* 1on1 の対戦チケット。赤と黒の斜めの切り替え（大会画面と同じ）、右に VS の印 */
+.tt-rv { --h: 46px; --c1: #b0001a; --c2: #161616; --vs: #f3cf62; display: inline-flex; height: var(--h); max-width: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+.tt-rv-in { position: relative; display: flex; height: 100%; min-width: 0; overflow: hidden;
+  background: linear-gradient(105deg, var(--c1) 0 62%, var(--c2) 62%);
+  -webkit-mask: radial-gradient(circle 6px at 0 50%, #0000 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, #0000 96%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 6px at 0 50%, #0000 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, #0000 96%, #000) right / 51% 100% no-repeat; }
+.tt-rv-in::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(105deg, rgba(255,255,255,.05) 0 2px, transparent 2px 9px); pointer-events: none; }
+.tt-rv-stub { flex-shrink: 0; width: calc(var(--h) * 1.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding-left: 5px; border-right: 1.6px dashed rgba(255,255,255,.45); color: #fff; }
+.tt-rv-y { font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: max(11px, calc(var(--h) * .2)); letter-spacing: .08em; opacity: .85; }
+.tt-rv-m { font-family: "Anton", "Cinzel", sans-serif; font-size: calc(var(--h) * .4); }
+.tt-rv-main { position: relative; display: flex; align-items: center; padding: 0 calc(var(--h) * .45) 0 calc(var(--h) * .68); }
+.tt-rv-txt { font-family: "Zen Kaku Gothic New", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif; font-weight: 900; font-size: calc(var(--h) * .38); color: #fff; letter-spacing: .06em; font-style: italic; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.tt-rv-vs { position: absolute; left: calc(var(--h) * 1.12 - var(--h) * .04); top: 50%; z-index: 1; transform: translateY(-50%); font-family: "Anton", sans-serif; font-size: calc(var(--h) * .5); line-height: 1; color: var(--vs); font-style: italic; letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 0 6px rgba(0,0,0,.45); }
+.tt-rv-navy { --c1: #1f3b8a; --c2: #10142a; --vs: #f3cf62; }
+.tt-rv-green { --c1: #11623f; --c2: #141414; --vs: #f3cf62; }
+.tt-rv-purple { --c1: #5b2a9a; --c2: #141018; --vs: #f3cf62; }
+.tt-rv-silver { --c1: #7d8590; --c2: #1d2026; --vs: #e7ebf0; }
+/* 優勝は金、準優勝は銀（チケットは枠の線と文字の色、対戦チケットは上下の線と VS）。色と柄はその大会のまま */
+/* 文字の色：優勝は --ink1、準優勝は --ink2（型ごとに決める） */
+.tt-rt-sakura.tt-rk-1 { --ink: #b0204a; } .tt-rt-sakura.tt-rk-2 { --ink: #3f5487; }
+.tt-rt-hanabi.tt-rk-1 { --ink: #f3cf62; } .tt-rt-hanabi.tt-rk-2 { --ink: #dfe4ec; }
+.tt-rt-momiji.tt-rk-1 { --ink: #a8321a; } .tt-rt-momiji.tt-rk-2 { --ink: #4f3b28; }
+.tt-rt-yuki.tt-rk-1 { --ink: #a81d2a; } .tt-rt-yuki.tt-rk-2 { --ink: #1d3a6b; }
+.tt-rt-cream.tt-rt-p-trump.tt-rk-1 { --ink: #a81d2a; } .tt-rt-cream.tt-rt-p-trump.tt-rk-2 { --ink: #1f1a17; }
+.tt-rt-navy.tt-rk-1 { --ink: #f3dc96; } .tt-rt-navy.tt-rk-2 { --ink: #dfe4ec; }
+.tt-rt.tt-rk-1 .tt-rt-main::before { border: 1.5px solid #c9a227; opacity: 1; }
+.tt-rt.tt-rk-2 .tt-rt-main::before { border: 1.5px solid #9aa2ad; opacity: 1; }
+.tt-rv.tt-rk-2 { --vs: #e3e7ee; }
+.tt-rv.tt-rk-2 .tt-rv-txt { color: #e3e7ee; }
+.tt-rv.tt-rk-1 .tt-rv-in::after, .tt-rv.tt-rk-2 .tt-rv-in::after { content: ""; position: absolute; left: 0; right: 0; top: 3px; bottom: 3px; border-top: 1.5px solid var(--line-c); border-bottom: 1.5px solid var(--line-c); pointer-events: none; }
+.tt-rv.tt-rk-1 { --line-c: #e8c45a; } .tt-rv.tt-rk-2 { --line-c: #c2c8d0; }
+
+/* 銘板（トロフィーの台座のプレート）。木の台に金（銀）の板、文字は彫ったように */
+.tt-pq { --h: 46px; display: inline-flex; height: var(--h); padding: 4px; border-radius: 6px; max-width: 100%;
+  background: linear-gradient(180deg, #6b3f1d, #3a200c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 3px 6px rgba(0,0,0,.45); }
+.tt-pq-in { display: flex; align-items: center; gap: calc(var(--h) * .22); height: 100%; padding: 0 calc(var(--h) * .36); border-radius: 3px;
+  background: radial-gradient(circle 2.5px at 6px 50%, #5a4010 40%, transparent 45%), radial-gradient(circle 2.5px at calc(100% - 6px) 50%, #5a4010 40%, transparent 45%), var(--metal);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(0,0,0,.25); }
+.tt-pq-gold { --metal: linear-gradient(180deg, #f6e3a0, #d8b04a 45%, #b88a1c 55%, #e9c86a); --engrave: #3a2608; }
+.tt-pq-silver { --metal: linear-gradient(180deg, #fbfcfd, #cfd5dc 45%, #a9b1bc 55%, #e3e7ec); --engrave: #252a31; }
+.tt-pq-txt { font-family: "Zen Old Mincho", serif; font-weight: 900; font-size: calc(var(--h) * .36); color: var(--engrave); letter-spacing: .05em; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+.tt-pq-date { display: grid; justify-items: center; gap: 2px; padding-left: calc(var(--h) * .2); border-left: 1px solid rgba(0,0,0,.25); font: normal 700 max(11px, calc(var(--h) * .2))/1 "Cinzel", Georgia, serif; color: var(--engrave); opacity: .8; }
+
+/* ペナント（三角の旗）。左に竿、フェルトの地に金（銀）の縁、先に向かって細くなる */
+.tt-pn { --h: 46px; display: inline-flex; height: var(--h); max-width: 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); }
+.tt-pn-pole { width: 7px; border-radius: 3px; background: linear-gradient(90deg, #8a5a2b, #d9a86a 50%, #6b3f1d); margin-right: -1px; }
+.tt-pn-in { display: flex; align-items: center; gap: calc(var(--h) * .2); padding: 0 calc(var(--h) * .62) 0 calc(var(--h) * .2);
+  clip-path: polygon(0 0, calc(100% - var(--h) * .5) 10%, 100% 50%, calc(100% - var(--h) * .5) 90%, 0 100%);
+  background: linear-gradient(180deg, var(--trim) 0 3px, transparent 3px calc(100% - 3px), var(--trim) calc(100% - 3px)), repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 3px), var(--felt); }
+.tt-pn-red { --felt: #a3122b; --trim: #e8c45a; } .tt-pn-navy { --felt: #1f3b8a; --trim: #cfd5dc; }
+.tt-pn-txt { font-family: "Zen Kaku Gothic New", sans-serif; font-weight: 900; font-size: calc(var(--h) * .36); color: #fff; letter-spacing: .04em; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.tt-pn-date { display: grid; justify-items: center; gap: 2px; font: normal 700 max(11px, calc(var(--h) * .2))/1 "Cinzel", Georgia, serif; color: #fff; opacity: .8; }
+
+/* メダル。リボンの帯の左に金（銀）のメダル。メダルの数字が順位 */
+.tt-md { --h: 46px; position: relative; display: inline-flex; align-items: center; height: var(--h); max-width: 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); }
+.tt-md-coin { position: relative; z-index: 1; flex-shrink: 0; width: calc(var(--h) * 1.1); height: calc(var(--h) * 1.1); border-radius: 50%; display: grid; place-items: center;
+  background: var(--coin); box-shadow: inset 0 0 0 3px rgba(255,255,255,.35), inset 0 0 0 5px rgba(0,0,0,.15);
+  font: normal 700 calc(var(--h) * .5)/1 "Cinzel", Georgia, serif; color: var(--coin-ink); text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.tt-md-band { display: flex; align-items: center; gap: calc(var(--h) * .25); height: calc(var(--h) * .72); margin-left: calc(var(--h) * -.3); padding: 0 calc(var(--h) * .6) 0 calc(var(--h) * .5);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--h) * .25) 50%, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, transparent 0 4px, rgba(255,255,255,.85) 4px 6px, transparent 6px calc(100% - 6px), rgba(255,255,255,.85) calc(100% - 6px) calc(100% - 4px), transparent calc(100% - 4px)), var(--band); }
+.tt-md-1 { --coin: radial-gradient(circle at 38% 32%, #fff3c4, #e0a614 60%, #8a5d05); --coin-ink: #4a2c00; --band: linear-gradient(180deg, #c4102a, #8a0018); }
+.tt-md-2 { --coin: radial-gradient(circle at 38% 32%, #ffffff, #c2c8d0 60%, #7e8794); --coin-ink: #2b3038; --band: linear-gradient(180deg, #2a4fa8, #16306e); }
+.tt-md-txt { font-family: "Murecho", sans-serif; font-weight: 800; font-size: calc(var(--h) * .34); color: #fff; letter-spacing: .08em; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.tt-md-date { font: normal 700 max(11px, calc(var(--h) * .2))/1 "Cinzel", Georgia, serif; color: #fff; opacity: .75; letter-spacing: .1em; }
+
+
+
 /* 期限切れ（期間限定の称号）は薄く */
 .tt-expired { opacity: .45; filter: grayscale(.6); }
 
@@ -197,6 +283,7 @@
 .tt-small .tt-rp { --u: 2px; } .tt-small .tt-rp-b { height: 22px; padding: 0 9px 0 7px; gap: 6px; } .tt-small .tt-rp-ico { width: 14px; height: 14px; }
 .tt-small .tt-rt { --h: 36px; } .tt-small .tt-rt-main::before { inset: 4px 8px 4px 5px; }
 .tt-small .tt-sa { --h: 28px; }
+.tt-small .tt-rv { --h: 36px; } .tt-small .tt-pq, .tt-small .tt-pn, .tt-small .tt-md { --h: 32px; }
 
 @media (prefers-reduced-motion: reduce) { .tt-rx, .tt-rx-in::before { animation: none; } }
 

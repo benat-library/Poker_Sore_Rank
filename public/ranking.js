@@ -34,23 +34,11 @@ async function loadSummary() {
     setupInput(ranking);
 
     // 合計が同じ人は同順位にする（例：1位, 2位, 2位, 4位）。名前をタップするとグラフで強調する
-    // 称号がある人は、名前の行の上に称号だけの行を足す。ネームプレートを選んだ人は、2行とも背景をその色にする
     let rank = 0;
-    const rows = data.rows.flatMap((row, i) => {
+    const rows = data.rows.map((row, i) => {
       if (i === 0 || row.total !== data.rows[i - 1].total) rank = i + 1;
-      const plate = Titles.plateClass(row.plate);
-      const badge = Titles.badge(row.title);
-      const main = el('tr', { class: [plate, badge ? 'has-title' : (plate ? 'np-top' : '')].filter(Boolean).join(' ') },
-        el('td', { class: 'col-rank' }, el('span', { class: rank <= 3 ? `rank-chip rank-${rank}` : 'rank-chip' }, rank)),
-        el('td', { class: 'col-name' },
-          el('button', { type: 'button', class: 'name-btn', onclick: () => toggleHighlight(row.player_key) }, row.user_name)),
-        el('td', { class: `col-num ${amountClass(row.total)}` }, formatAmount(row.total)),
-        el('td', { class: 'col-num' }, row.days)
-      );
-      if (!badge) return [main];
-      const titleRow = el('tr', { class: ['title-row', plate, plate ? 'np-top' : ''].filter(Boolean).join(' ') },
-        el('td', { colspan: '4', class: 'col-title tt-small' }, badge));
-      return [titleRow, main];
+      const name = el('button', { type: 'button', class: 'name-btn', onclick: () => toggleHighlight(row.player_key) }, row.user_name);
+      return standingRow(row, rank, name, false);
     });
     document.getElementById('standings-body').replaceChildren(...rows);
     document.getElementById('empty').hidden = rows.length > 0;

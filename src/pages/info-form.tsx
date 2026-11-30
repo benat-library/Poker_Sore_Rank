@@ -1,7 +1,9 @@
 // 大会の情報（名前・開催日・募集上限）を変える欄（イベント・トーナメント共通。編集モードでだけ表示する）
 // description を付けると説明文の欄も出す
 // 入力値の読み込みと保存は common.js の fillInfoForm / bindInfoForm が行う
-export const InfoForm = ({ label, description = false }: { label: string; description?: boolean }) => (
+import { CupLookSelect } from './parts'
+
+export const InfoForm = ({ label, kind, description = false }: { label: string; kind: 'event' | 'tour'; description?: boolean }) => (
   <details class="admin-only fold-section info-fold">
     <summary>
       <h2>{label}の情報を変える（編集モード）</h2>
@@ -31,6 +33,11 @@ export const InfoForm = ({ label, description = false }: { label: string; descri
         称号に入れる大会名（空欄なら{label}名）
         <input id="info-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：初心者リング1st" />
         <small class="note">優勝・準優勝の称号は「この名前＋優勝」になります（10文字まで）。称号は短いほうがスマホで見やすくなります</small>
+      </label>
+      <label>
+        優勝・準優勝の称号の型
+        <CupLookSelect id="info-title-look" kind={kind} />
+        <small class="note">変えると、もう付いている優勝・準優勝の称号の見た目も変わります</small>
       </label>
       <button type="submit" class="btn btn-primary">保存</button>
     </form>

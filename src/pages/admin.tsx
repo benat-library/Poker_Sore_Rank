@@ -1,3 +1,4 @@
+import { CupLookSelect } from './parts'
 // 管理者ページ：リング・大会の作成と削除、過去の記録のひも付け、削除したものの復元、操作履歴（データは admin.js が取得・描画する）
 // 他の人の記録の修正や結果入力は、それぞれの画面で「編集モード」をオンにして行う
 export const AdminPage = () => (
@@ -47,6 +48,10 @@ export const AdminPage = () => (
         <textarea id="ranking-description" rows={4} maxlength={1000} placeholder="例：場所・持ち物・ルールなど"></textarea>
         <small class="note">イベント画面の見出しの下に出ます。改行はそのまま表示されます（1000文字まで）。あとからイベント画面の編集モードでも変えられます</small>
       </label>
+      <label id="title-look-field" hidden>
+        優勝・準優勝の称号の型
+        <CupLookSelect id="ranking-title-look" kind="event" />
+      </label>
       <label id="title-name-field" hidden>
         称号に入れる大会名（空欄ならイベント名）
         <input id="ranking-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：初心者リング1st" />
@@ -76,6 +81,10 @@ export const AdminPage = () => (
         説明文（空欄なら表示しない）
         <textarea id="tournament-description" rows={4} maxlength={1000} placeholder="例：場所・持ち物・ルールなど"></textarea>
         <small class="note">大会画面の見出しに出ます。改行はそのまま表示されます（1000文字まで）。あとから大会画面の編集モードでも変えられます</small>
+      </label>
+      <label>
+        優勝・準優勝の称号の型
+        <CupLookSelect id="tournament-title-look" kind="tour" />
       </label>
       <label>
         称号に入れる大会名（空欄なら大会名）

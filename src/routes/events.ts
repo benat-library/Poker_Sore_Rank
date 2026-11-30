@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateBlinds, validateDescription, validateEventInfo, validateTitleName, validateUserName } from '../lib/validation'
+import { validateBlinds, validateDescription, validateEventInfo, validateTitleLook, validateTitleName, validateUserName } from '../lib/validation'
 import { blindLevelsOf } from '../lib/rules'
 import { loadShownTitles, withTitles } from '../lib/title-store'
 import { auditStmt } from '../lib/audit'
@@ -20,6 +20,7 @@ type EventInfo = {
   capacity: number | null
   description: string | null
   title_name: string | null
+  title_look: string | null
   blind_minutes: number
   blind_levels: string | null
   start_stack: number | null
@@ -29,7 +30,7 @@ type Entry = { id: number; discord_id: string | null; user_name: string; place: 
 
 // 参加者の表示名（本人の申し込みは最新のニックネーム、手入力の参加者は入力した名前）
 const ENTRY_NAME = 'COALESCE(u.username, e.user_name)'
-const EVENT_COLUMNS = 'id, name, held_on, capacity, description, title_name, blind_minutes, blind_levels, start_stack, event_status AS status'
+const EVENT_COLUMNS = 'id, name, held_on, capacity, description, title_name, title_look, blind_minutes, blind_levels, start_stack, event_status AS status'
 
 function findEvent(db: D1Database, id: number) {
   return db
@@ -76,6 +77,8 @@ events.put('/:id', requireAdmin, async (c) => {
   if (!desc.ok) return errorJson(c, 400, desc.error)
   const titleName = validateTitleName(body.title_name)
   if (!titleName.ok) return errorJson(c, 400, titleName.error)
+  const titleLook = validateTitleLook(body.title_look)
+  if (!titleLook.ok) return errorJson(c, 400, titleLook.error)
   const ev = await findEvent(c.env.DB, id)
   if (!ev) return errorJson(c, 404, 'イベントが見つかりません')
   // 説明文・称号に入れる大会名が送られてこなかったときは、今のものをそのまま残す
@@ -83,13 +86,14 @@ events.put('/:id', requireAdmin, async (c) => {
     ...info.value,
     description: desc.value === undefined ? ev.description : desc.value,
     title_name: titleName.value === undefined ? ev.title_name : titleName.value,
+    title_look: titleLook.value === undefined ? ev.title_look : titleLook.value,
   }
   const actor = c.get('user').discord_id
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE rankings SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ? WHERE id = ?')
-      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, id),
+    c.env.DB.prepare('UPDATE rankings SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ?, title_look = ? WHERE id = ?')
+      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, v.title_look, id),
     auditStmt(c.env.DB, actor, 'update', 'ranking', id,
-      { name: ev.name, held_on: ev.held_on, capacity: ev.capacity, description: ev.description, title_name: ev.title_name }, { info: v }),
+      { name: ev.name, held_on: ev.held_on, capacity: ev.capacity, description: ev.description, title_name: ev.title_name, title_look: ev.title_look }, { info: v }),
   ])
   return c.json({ ok: true, ...v })
 })
