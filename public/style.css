@@ -882,7 +882,7 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .rrow { grid-template-areas: "title title title title" "rank name score days"; row-gap: 6px; padding: 10px 8px; }
 .rrow:not(.tt-np) + .rrow:not(.tt-np) { border-top: 1px solid var(--line); }
 .rrow.mine:not(.tt-np) { background: rgba(243, 199, 90, 0.18); }
-.rr-title { grid-area: title; display: flex; min-width: 0; }
+.rr-title { grid-area: title; display: flex; align-items: center; min-width: 0; height: 38px; }
 .rr-rank { grid-area: rank; display: flex; justify-content: center; }
 .rr-name { grid-area: name; min-width: 0; overflow-wrap: anywhere; color: var(--nm, var(--ink)); }
 .rr-name .name-btn { color: inherit; }

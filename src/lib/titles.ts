@@ -323,7 +323,7 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
   for (const ring of closedRings) {
     for (const player of ringWinners.get(ring.id) ?? []) {
       const [, m] = ring.period.split('-')
-      add(player, { key: `ring-king:${ring.period}`, label: `${Number(m)}月 王者`, family: 'sash', look: 'crimson', icon: 'crown', cond: `${ring.period.slice(0, 4)}年${Number(m)}月の月間リングで1位`, weight: 92, on: ring.closed_on, from: ring.closed_on, to: ring.valid_to })
+      add(player, { key: `ring-king:${ring.period}`, label: `${Number(m)}月リング 王者`, family: 'sash', look: 'crimson', icon: 'crown', cond: `${ring.period.slice(0, 4)}年${Number(m)}月の月間リングで1位`, weight: 92, on: ring.closed_on, from: ring.closed_on, to: ring.valid_to })
       ringWins.set(player, [...(ringWins.get(player) ?? []), ring])
     }
   }
@@ -466,7 +466,7 @@ export const TITLE_CATALOG: CatalogItem[] = [
   ...ATTEND_STEPS.map((s) => ({ tab: 'attend' as const, key: `attend:${s.n}`, label: s.label, family: 'wappen' as const, look: s.look, icon: s.icon, cond: `${s.n}か月続けて、開催日すべてに出ます` })),
   { tab: 'attend', key: 'all-rounder', label: 'オールラウンダー', family: 'wappen', look: 'purple', icon: 'star', cond: '月間リング・イベント・1on1 のすべてに出ます' },
   ...RING_WIN_STEPS.map((s) => ({ tab: 'ring' as const, key: `ring-wins:${s.n}`, label: s.label, family: 'neon' as const, look: s.look, icon: 'crown', cond: `月間リングの確定1位 ${s.n}回` })),
-  { tab: 'limited', key: 'ring-king', prefix: true, label: '◯月 王者', family: 'sash', look: 'crimson', icon: 'crown', cond: '月間リングで1位（翌月の終わりまで使えます）' },
+  { tab: 'limited', key: 'ring-king', prefix: true, label: '◯月リング 王者', family: 'sash', look: 'crimson', icon: 'crown', cond: '月間リングで1位（翌月の終わりまで使えます）' },
   { tab: 'limited', key: 'term-king', prefix: true, label: '◯期 王者', family: 'sash', look: 'royal', icon: 'trophy', cond: '半期ランキングで1位（次の半期の終わりまで使えます）' },
   { tab: 'fun', key: 'first-out', prefix: true, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ' },
   { tab: 'fun', key: 'zombie', label: 'ゾンビ', family: 'dot', look: 'zombie', icon: 'zombie', cond: '1日でリバイ5回以上' },

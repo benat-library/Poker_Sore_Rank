@@ -135,7 +135,7 @@ test('月間王者は確定したリングの合計1位。翌月末まで使え�
   assert.ok(keys(t, 'b').includes('ring-king:2026-04'))
   assert.ok(!keys(t, 'c').some((k) => k.startsWith('ring-king'))) // 5月はまだ確定していない
   const title = t.get('a')!.find((x) => x.key === 'ring-king:2026-04')!
-  assert.equal(title.label, '4月 王者')
+  assert.equal(title.label, '4月リング 王者')
   assert.equal(title.to, '2026-04-30')
 })
 
