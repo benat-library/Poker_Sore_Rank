@@ -877,9 +877,15 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .standings tr.title-row td { padding: 10px 10px 0; border-bottom: none; }
 .standings tr.title-row + tr td { padding-top: 6px; }
 /* 称号の行と名前の行で1枚の板に見えるよう、行ごとのふちの線（titles.css の .tt-np）は付けない */
+/* 板どうしの区切り：板のいちばん上の行の上ふちにうすい光、いちばん下の行の下ふちに細い影（白い太線は入れない） */
 .standings tr.tt-np { background: var(--bg); box-shadow: none; }
-.standings tr.tt-np td { border-bottom-color: transparent; }
-.standings tr.tt-np:not(.title-row) td { border-bottom: 3px solid var(--paper); }
+.standings tr.tt-np td { border-bottom: none; }
+.standings tr.tt-np.np-top td { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+.standings tr.tt-np:not(.title-row) td { border-bottom: 1px solid rgba(0, 0, 0, 0.35); }
+.standings tr.tt-np.tt-light:not(.title-row) td { border-bottom-color: rgba(0, 0, 0, 0.14); }
+.standings tr.tt-np.tt-light.np-top td { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+/* 表のいちばん下の行には、下の線を付けない */
+.standings tr.tt-np:last-child td { border-bottom: none; }
 .standings tr.tt-np .name-btn, .standings tr.tt-np td.col-num { color: var(--nm); }
 .standings tr.tt-np td.plus { color: var(--plus); }
 .standings tr.tt-np td.minus { color: var(--minus); }
@@ -939,3 +945,7 @@ body[data-edit="1"] main { padding-bottom: 72px; }
   display: inline-flex; align-items: center; height: 26px; padding: 0 14px; border-radius: 6px;
   border: 1.5px dashed var(--border); background: var(--paper); color: var(--muted); font-size: 0.85rem; font-weight: bold; letter-spacing: 0.06em;
 }
+.standings tr.tt-np .rank-chip:not(.rank-1):not(.rank-2):not(.rank-3) { color: var(--nm); }
+.standings tr.tt-np td.col-name { color: var(--nm); }
+/* 自分の行の薄い金色は、ネームプレートの色を薄めてしまうので、板の行には付けない */
+.standings tr.tt-np.mine td { background: transparent; }

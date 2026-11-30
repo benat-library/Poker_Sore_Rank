@@ -40,7 +40,7 @@ async function loadSummary() {
       if (i === 0 || row.total !== data.rows[i - 1].total) rank = i + 1;
       const plate = Titles.plateClass(row.plate);
       const badge = Titles.badge(row.title);
-      const main = el('tr', { class: [plate, badge ? 'has-title' : ''].filter(Boolean).join(' ') },
+      const main = el('tr', { class: [plate, badge ? 'has-title' : (plate ? 'np-top' : '')].filter(Boolean).join(' ') },
         el('td', { class: 'col-rank' }, el('span', { class: rank <= 3 ? `rank-chip rank-${rank}` : 'rank-chip' }, rank)),
         el('td', { class: 'col-name' },
           el('button', { type: 'button', class: 'name-btn', onclick: () => toggleHighlight(row.player_key) }, row.user_name)),
@@ -48,7 +48,7 @@ async function loadSummary() {
         el('td', { class: 'col-num' }, row.days)
       );
       if (!badge) return [main];
-      const titleRow = el('tr', { class: ['title-row', plate].filter(Boolean).join(' ') },
+      const titleRow = el('tr', { class: ['title-row', plate, plate ? 'np-top' : ''].filter(Boolean).join(' ') },
         el('td', { colspan: '4', class: 'col-title tt-small' }, badge));
       return [titleRow, main];
     });

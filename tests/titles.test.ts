@@ -168,6 +168,8 @@ test('イベント：終了したら1位が優勝、2位がファイナリスト
   assert.deepEqual(keys(t, 'b'), ['event:7:final'])
   assert.deepEqual(keys(t, 'c'), ['first-out:7'])
   assert.deepEqual(t.get('a')![0].ym, ['2026', '10'])
+  assert.equal(t.get('a')![0].label, '初心者リング1st 優勝')
+  assert.equal(t.get('b')![0].label, '初心者リング1st 準優勝')
   // 開催中（まだ2人残っている）なら、優勝もファイナリストもまだ
   const running = [{ ...base, status: 'running', player_key: 'a', place: null }, { ...base, status: 'running', player_key: 'b', place: null }, { ...base, status: 'running', player_key: 'c', place: 3 }]
   const r = computeTitles(input({ events: running }))
@@ -184,6 +186,7 @@ test('1on1：決勝に進んだ2人がファイナリスト。終了したら勝
   ]
   const running = computeTitles(input({ tourEntries: entries, tourMatches: matches }))
   assert.deepEqual(keys(running, 'p1'), ['tour:9:final'])
+  assert.equal(running.get('p1')![0].label, '冬の陣 決勝進出')
   assert.deepEqual(keys(running, 'p4'), ['tour:9:final'])
   assert.equal(running.get('p2'), undefined)
   const done = computeTitles(input({
@@ -192,6 +195,8 @@ test('1on1：決勝に進んだ2人がファイナリスト。終了したら勝
   }))
   assert.deepEqual(keys(done, 'p4'), ['tour:9:win'])
   assert.deepEqual(keys(done, 'p1'), ['tour:9:final'])
+  assert.equal(done.get('p1')![0].label, '冬の陣 準優勝')
+  assert.equal(done.get('p4')![0].label, '冬の陣 優勝')
 })
 
 test('ネタ枠：ゾンビ・プラマイゼロ・ゾロ目・ラッキー7・あと一歩・おかえり', () => {

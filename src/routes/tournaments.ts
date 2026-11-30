@@ -96,18 +96,23 @@ tournaments.post('/', requireAdmin, async (c) => {
   const desc = validateDescription(body.description)
   if (!desc.ok) return errorJson(c, 400, desc.error)
   const description = desc.value ?? null
+  // 優勝・準優勝の称号に入れる大会名（空なら大会名をそのまま使う）
+  const t = validateTitleName(body.title_name)
+  if (!t.ok) return errorJson(c, 400, t.error)
+  const titleName = t.value ?? null
 
   const actor = c.get('user').discord_id
   const [inserted] = await c.env.DB.batch<{ id: number }>([
-    c.env.DB.prepare('INSERT INTO tournaments (name, held_on, capacity, description, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?) RETURNING id').bind(
+    c.env.DB.prepare('INSERT INTO tournaments (name, held_on, capacity, description, title_name, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id').bind(
       name.value,
       heldOn,
       capacity,
       description,
+      titleName,
       new Date().toISOString(),
       actor
     ),
-    auditStmt(c.env.DB, actor, 'create', 'tournament', null, null, { name: name.value, held_on: heldOn, capacity, description }),
+    auditStmt(c.env.DB, actor, 'create', 'tournament', null, null, { name: name.value, held_on: heldOn, capacity, description, title_name: titleName }),
   ])
   return c.json({ id: inserted.results[0].id, name: name.value, held_on: heldOn, capacity, status: 'entry' }, 201)
 })

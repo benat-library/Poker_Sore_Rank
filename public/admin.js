@@ -31,6 +31,7 @@ document.querySelectorAll('.segment').forEach((btn) => {
     document.getElementById('held-on-field').hidden = kind !== 'event';
     document.getElementById('capacity-field').hidden = kind !== 'event';
     document.getElementById('description-field').hidden = kind !== 'event';
+    document.getElementById('title-name-field').hidden = kind !== 'event';
     document.getElementById('event-note').hidden = kind !== 'event';
   });
 });
@@ -45,14 +46,16 @@ document.getElementById('create-form').addEventListener('submit', async (event) 
     const heldOnInput = document.getElementById('ranking-held-on');
     const capacityInput = document.getElementById('ranking-capacity');
     const descriptionInput = document.getElementById('ranking-description');
+    const titleNameInput = document.getElementById('ranking-title-name');
     const body = kind === 'monthly'
       ? { kind, period: periodInput.value }
-      : { kind, name: nameInput.value, held_on: heldOnInput.value, capacity: capacityInput.value, description: descriptionInput.value };
+      : { kind, name: nameInput.value, held_on: heldOnInput.value, capacity: capacityInput.value, description: descriptionInput.value, title_name: titleNameInput.value };
     const created = await api('POST', '/api/rankings', body);
     nameInput.value = '';
     heldOnInput.value = '';
     capacityInput.value = '';
     descriptionInput.value = '';
+    titleNameInput.value = '';
     showMessage(`「${created.name}」を作成しました`);
     loadRankings();
     loadLogs(1);
@@ -73,15 +76,17 @@ document.getElementById('tournament-form').addEventListener('submit', async (eve
   const dateEl = document.getElementById('tournament-date');
   const capacityEl = document.getElementById('tournament-capacity');
   const descriptionEl = document.getElementById('tournament-description');
+  const titleNameEl = document.getElementById('tournament-title-name');
   button.disabled = true;
   try {
     const created = await api('POST', '/api/tournaments', {
-      name: nameEl.value, held_on: dateEl.value, capacity: capacityEl.value, description: descriptionEl.value,
+      name: nameEl.value, held_on: dateEl.value, capacity: capacityEl.value, description: descriptionEl.value, title_name: titleNameEl.value,
     });
     nameEl.value = '';
     dateEl.value = '';
     capacityEl.value = '';
     descriptionEl.value = '';
+    titleNameEl.value = '';
     showMessage(`「${created.name}」を作成しました`);
     loadTournaments();
     loadLogs(1);

@@ -47,6 +47,11 @@ export const AdminPage = () => (
         <textarea id="ranking-description" rows={4} maxlength={1000} placeholder="例：場所・持ち物・ルールなど"></textarea>
         <small class="note">イベント画面の見出しの下に出ます。改行はそのまま表示されます（1000文字まで）。あとからイベント画面の編集モードでも変えられます</small>
       </label>
+      <label id="title-name-field" hidden>
+        称号に入れる大会名（空欄ならイベント名）
+        <input id="ranking-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：初心者リング1st" />
+        <small class="note">優勝・準優勝の称号は「この名前＋優勝」になります（10文字まで）。短いほうがスマホで見やすくなります。あとから大会画面の編集モードでも変えられます</small>
+      </label>
       <small id="event-note" class="note" hidden>
         作成すると申し込みの受付が始まります。当日はイベントの画面で編集モードをオンにして「受付を締め切って開始する」を押し、飛んだ（抜けた）人を順にタップすると順位が決まります。
       </small>
@@ -71,6 +76,11 @@ export const AdminPage = () => (
         説明文（空欄なら表示しない）
         <textarea id="tournament-description" rows={4} maxlength={1000} placeholder="例：場所・持ち物・ルールなど"></textarea>
         <small class="note">大会画面の見出しに出ます。改行はそのまま表示されます（1000文字まで）。あとから大会画面の編集モードでも変えられます</small>
+      </label>
+      <label>
+        称号に入れる大会名（空欄なら大会名）
+        <input id="tournament-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：冬の陣" />
+        <small class="note">優勝・準優勝の称号は「この名前＋優勝」になります（10文字まで）。短いほうがスマホで見やすくなります。あとから大会画面の編集モードでも変えられます</small>
       </label>
       <button type="submit" class="btn btn-primary">作成</button>
     </form>

@@ -313,16 +313,16 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     }
   }
 
-  // イベント（終了したものの優勝・ファイナリスト。一番槍は順位が付いた時点で）
+  // イベント（終了したものの優勝・準優勝。一番槍は順位が付いた時点で）
   for (const e of input.events) {
     const [y, m] = e.date.split('-')
     const ticket = { family: 'ticket' as const, icon: 'trophy', ym: [y, m] as [string, string], on: e.date }
     if (e.status === 'finished' && e.place === 1) add(e.player_key, { ...ticket, key: `event:${e.id}:win`, label: `${e.name} 優勝`, look: 'cream', cond: `イベント「${e.name}」で優勝`, weight: 88 })
-    if (e.status === 'finished' && e.place === 2) add(e.player_key, { ...ticket, key: `event:${e.id}:final`, label: `${e.name} ファイナリスト`, look: 'blue', cond: `イベント「${e.name}」で最後の2人に残る`, weight: 84 })
+    if (e.status === 'finished' && e.place === 2) add(e.player_key, { ...ticket, key: `event:${e.id}:final`, label: `${e.name} 準優勝`, look: 'blue', cond: `イベント「${e.name}」で準優勝`, weight: 84 })
     if (e.place !== null && e.place === e.players && e.players >= 2) add(e.player_key, { key: `first-out:${e.id}`, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ', weight: 5, on: e.date })
   }
 
-  // 1on1 トーナメント（決勝に進んだ2人がファイナリスト、終了したら勝者は優勝に変わる）
+  // 1on1 トーナメント（決勝に進んだ2人は「決勝進出」。終了したら勝者は「優勝」、負けた人は「準優勝」に変わる）
   const matchesByTour = groupBy(input.tourMatches, (m) => m.tournament_id)
   for (const [tourId, entries] of groupBy(input.tourEntries, (e) => e.id)) {
     const matches = matchesByTour.get(tourId) ?? []
@@ -337,7 +337,9 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
       if (entry.entry_id !== final.player1_entry_id && entry.entry_id !== final.player2_entry_id) continue
       const base = { family: 'ticket' as const, icon: 'trophy', ym: [y, m] as [string, string], on: t.date }
       if (entry.entry_id === champion) add(entry.player_key, { ...base, key: `tour:${tourId}:win`, label: `${t.name} 優勝`, look: 'gold', cond: `1on1「${t.name}」で優勝`, weight: 88 })
-      else add(entry.player_key, { ...base, key: `tour:${tourId}:final`, label: `${t.name} ファイナリスト`, look: 'pink', cond: `1on1「${t.name}」で決勝に進む`, weight: 84 })
+      // 決勝の前は「決勝進出」、決勝で負けたら「準優勝」
+      else if (champion !== null) add(entry.player_key, { ...base, key: `tour:${tourId}:final`, label: `${t.name} 準優勝`, look: 'pink', cond: `1on1「${t.name}」で準優勝`, weight: 84 })
+      else add(entry.player_key, { ...base, key: `tour:${tourId}:final`, label: `${t.name} 決勝進出`, look: 'pink', cond: `1on1「${t.name}」で決勝に進む`, weight: 84 })
     }
   }
 
