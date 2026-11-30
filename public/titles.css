@@ -304,3 +304,6 @@
 .tt-pop-cond { margin: 0; font-size: .8rem; color: #cfc8b8; }
 .tt-pop-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { .tt-pop-card { animation: none; } }
+
+/* 小さく出すときは、札の種類によらず高さを 38px にそろえる（札はその中で上下の真ん中。行の高さが称号で変わらないように） */
+.tt-small .tt-slot { height: 38px; align-items: center; }
