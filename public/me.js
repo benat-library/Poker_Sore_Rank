@@ -39,24 +39,40 @@ document.addEventListener('adminmodechange', () => {
 paginateBody();
 
 // 称号とネームプレートを選ぶ（自分のマイページだけに出る欄）。保存したら成績の部分を作り直して、名前の上の表示も変える
-// 作り直したあとも、開いていた称号のタブと、押したボタンの画面上の位置をそのまま保つ
-// （上のプロフィールの高さは、称号の有無や種類で変わるので、スクロール量ではなく押したボタンの位置で合わせる）
+// 称号とネームプレートを保存し、変わったところ（上のプロフィールと、選択中の印）だけを書き換える
+// 成績の部分は作り直さないので、開いていたタブ・一覧で選んでいた半期・スクロール位置はそのまま
+// 上のプロフィールの高さは称号で変わるので、押したボタンの画面上の位置だけは合わせ直す
 async function saveTitleSettings(change, button) {
-  const openTab = bodyEl.querySelector('[data-tab][aria-selected="true"]')?.dataset.tab;
-  // 一覧（月間リングごとの順位など）で選んでいた半期
-  const terms = [...bodyEl.querySelectorAll('.term-sw')].map((sw) => [sw.dataset.target, sw.dataset.current]);
-  const key = button.dataset.choice !== undefined ? `[data-choice="${CSS.escape(button.dataset.choice)}"]` : `[data-plate="${CSS.escape(button.dataset.plate)}"]`;
   const before = button.getBoundingClientRect().top;
   try {
-    await api('PUT', '/api/titles/me', change);
-    await loadStats();
-    if (openTab) selectTab(openTab);
-    for (const [target, term] of terms) bodyEl.querySelector(`.term-sw[data-target="${CSS.escape(target)}"]`)?.showTerm?.(term);
-    const after = bodyEl.querySelector(key);
-    if (after) window.scrollBy(0, after.getBoundingClientRect().top - before);
+    const data = await api('PUT', '/api/titles/me', change);
+    updateProfile(data.shown, data.plate);
+    bodyEl.querySelectorAll('[data-choice]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.choice || null) === (data.shown?.key ?? null))));
+    bodyEl.querySelectorAll('[data-plate]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.plate || null) === (data.plate ?? null))));
+    window.scrollBy(0, button.getBoundingClientRect().top - before);
     showMessage('保存しました');
   } catch (e) {
     showMessage(e.message, true);
+  }
+}
+
+// 上のプロフィールの、称号の札と板の色を書き換える（ネームプレートを選んでいなければ黒の板。src/pages/me.tsx と同じ）
+function updateProfile(shown, plate) {
+  const card = bodyEl.querySelector('.ps');
+  if (!card) return;
+  card.className = `ps ${Titles.plateClass(plate ?? 'sumi')} tt-np-cut`;
+  let mid = card.querySelector('.ps-mid');
+  mid?.querySelector('.tt-slot')?.remove();
+  const badge = Titles.badge(shown);
+  if (badge) {
+    if (!mid) {
+      mid = el('div', { class: 'ps-mid tt-small' });
+      card.querySelector('.ps-head').after(mid);
+    }
+    mid.prepend(badge);
+  } else if (mid && !mid.children.length) {
+    // 称号も部員・管理者の印もなければ、段ごとなくす
+    mid.remove();
   }
 }
 bodyEl.addEventListener('click', (event) => {
