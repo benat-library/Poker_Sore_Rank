@@ -241,7 +241,7 @@ export const HomePage = ({ data, me }: { data: HomeData; me: string }) => {
       {data.champion && <ChampionBanner champion={data.champion} me={me} />}
 
       <section class="home-section">
-        <SectionHead kind="ring" title="月間リング" sub="毎月のリング戦。順位の確認とScoreの入力はここから"
+        <SectionHead kind="ring" title="月間リング"
           extra={<TermSwitch target="ranking-list" terms={ringT.terms} current={ringT.latest} />}>
           <IconRing />
         </SectionHead>
@@ -281,7 +281,7 @@ export const HomePage = ({ data, me }: { data: HomeData; me: string }) => {
 
       {/* 半期ランキング（今の半期の上位3人） */}
       <section class="home-section">
-        <SectionHead kind="half" title="半期ランキング" sub="前期（4-9月）・後期（10-3月）ごとの月間リング成績"
+        <SectionHead kind="half" title="半期ランキング"
           extra={<TermSwitch target="half-card" terms={halfTerms} current={half.term} />}>
           <IconHalf />
         </SectionHead>
