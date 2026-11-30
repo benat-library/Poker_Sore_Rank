@@ -39,15 +39,18 @@ document.addEventListener('adminmodechange', () => {
 paginateBody();
 
 // 称号とネームプレートを選ぶ（自分のマイページだけに出る欄）。保存したら成績の部分を作り直して、名前の上の表示も変える
-// 作り直したあとも、開いていた称号のタブとスクロール位置をそのまま保つ
-async function saveTitleSettings(change) {
+// 作り直したあとも、開いていた称号のタブと、押したボタンの画面上の位置をそのまま保つ
+// （上のプロフィールの高さは、称号の有無や種類で変わるので、スクロール量ではなく押したボタンの位置で合わせる）
+async function saveTitleSettings(change, button) {
   const openTab = bodyEl.querySelector('[data-tab][aria-selected="true"]')?.dataset.tab;
-  const y = window.scrollY;
+  const key = button.dataset.choice !== undefined ? `[data-choice="${CSS.escape(button.dataset.choice)}"]` : `[data-plate="${CSS.escape(button.dataset.plate)}"]`;
+  const before = button.getBoundingClientRect().top;
   try {
     await api('PUT', '/api/titles/me', change);
     await loadStats();
     if (openTab) selectTab(openTab);
-    window.scrollTo(0, y);
+    const after = bodyEl.querySelector(key);
+    if (after) window.scrollBy(0, after.getBoundingClientRect().top - before);
     showMessage('保存しました');
   } catch (e) {
     showMessage(e.message, true);
@@ -62,11 +65,11 @@ bodyEl.addEventListener('click', (event) => {
   }
   const choice = event.target.closest('[data-choice]');
   if (choice && !choice.disabled) {
-    saveTitleSettings({ shown_title: choice.dataset.choice || null });
+    saveTitleSettings({ shown_title: choice.dataset.choice || null }, choice);
     return;
   }
   const plate = event.target.closest('[data-plate]');
-  if (plate) saveTitleSettings({ plate: plate.dataset.plate || null });
+  if (plate) saveTitleSettings({ plate: plate.dataset.plate || null }, plate);
 });
 
 // 称号の種類のタブを開く
