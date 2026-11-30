@@ -77,7 +77,7 @@ const TitleSettings = ({ data }: { data: PlayerStats }) => {
                 ) : (
                   <div class="tt-choice tt-small tt-locked">
                     {/* まだ取っていない称号は、札のデザインを見せず、名前だけを無地の枠に入れる */}
-                    <span class="tt-unknown">{row.locked!.label}</span>
+                    <span class={row.locked!.sub ? 'tt-unknown tt-unknown-en' : 'tt-unknown'}>{row.locked!.sub ?? row.locked!.label}</span>
                     <small>{row.locked!.secret ? '???' : row.locked!.cond}</small>
                   </div>
                 )

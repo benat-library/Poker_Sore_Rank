@@ -17,9 +17,12 @@ async function loadStats() {
     // サーバーが JSX でエスケープ済みの HTML なので、そのまま入れてよい
     const template = document.createElement('template');
     template.innerHTML = await res.text();
+    // 差し替えのあいだにページの高さが一瞬縮んで、スクロール位置がずれないようにする
+    bodyEl.style.minHeight = `${bodyEl.offsetHeight}px`;
     bodyEl.replaceChildren(template.content);
     paginateBody();
     Titles.hydrate(bodyEl);
+    bodyEl.style.minHeight = '';
   } catch (e) {
     showMessage(e.message, true);
   }
@@ -36,10 +39,15 @@ document.addEventListener('adminmodechange', () => {
 paginateBody();
 
 // 称号とネームプレートを選ぶ（自分のマイページだけに出る欄）。保存したら成績の部分を作り直して、名前の上の表示も変える
+// 作り直したあとも、開いていた称号のタブとスクロール位置をそのまま保つ
 async function saveTitleSettings(change) {
+  const openTab = bodyEl.querySelector('[data-tab][aria-selected="true"]')?.dataset.tab;
+  const y = window.scrollY;
   try {
     await api('PUT', '/api/titles/me', change);
     await loadStats();
+    if (openTab) selectTab(openTab);
+    window.scrollTo(0, y);
     showMessage('保存しました');
   } catch (e) {
     showMessage(e.message, true);
@@ -49,9 +57,7 @@ bodyEl.addEventListener('click', (event) => {
   // 称号の種類のタブ
   const tab = event.target.closest('[data-tab]');
   if (tab) {
-    bodyEl.querySelectorAll('[data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-    bodyEl.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== tab.dataset.tab; });
-    Titles.centerAll(bodyEl);
+    selectTab(tab.dataset.tab);
     return;
   }
   const choice = event.target.closest('[data-choice]');
@@ -62,3 +68,10 @@ bodyEl.addEventListener('click', (event) => {
   const plate = event.target.closest('[data-plate]');
   if (plate) saveTitleSettings({ plate: plate.dataset.plate || null });
 });
+
+// 称号の種類のタブを開く
+function selectTab(key) {
+  bodyEl.querySelectorAll('[data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === key)));
+  bodyEl.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== key; });
+  Titles.centerAll(bodyEl);
+}

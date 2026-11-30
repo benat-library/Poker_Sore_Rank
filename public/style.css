@@ -1004,3 +1004,5 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 /* マイページ：一覧の上の、半期の切り替え（見出しの下の真ん中） */
 .me-term { display: flex; justify-content: center; margin: 0 0 12px; }
 .me-term:empty { display: none; }
+#me-body { overflow-anchor: none; }
+.tt-unknown-en { font-family: "Cinzel", Georgia, serif; letter-spacing: 0.12em; }
