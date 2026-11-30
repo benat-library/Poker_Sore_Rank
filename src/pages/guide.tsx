@@ -1,5 +1,6 @@
 import { REBUY_CHIPS, START_CHIPS } from '../lib/rules'
 import { GRACE_DAYS } from '../lib/period'
+import { EXP_RULES, needFor } from '../lib/level'
 import { IconEvent, IconHalf, IconMe, IconRing, IconTournament } from './parts'
 
 // タップで開閉する項目（見出しだけ並べて、ページが長く見えないようにする）
@@ -51,6 +52,9 @@ export const GuidePage = () => (
         </Feature>
         <Feature kind="me" title="マイページ" icon={<IconMe />}>
           月間リング・イベント・トーナメントの成績（1位の回数、平均順位、勝率など）を、まとめて見られます。
+        </Feature>
+        <Feature kind="me" title="称号・ネームプレート・レベル" icon={<IconMe />}>
+          記録に応じて称号がもらえ、名前の上に付けられます。名前の行の背景の色（ネームプレート）も選べます。マイページのいちばん上には、経験値（EXP）で上がるレベルが出ます。
         </Feature>
       </ul>
       <p class="note">イベントとトーナメントの画面では、ブラインドストラクチャーも確認できます。</p>
@@ -171,6 +175,50 @@ export const GuidePage = () => (
       </Item>
     </section>
 
+    <h2>称号・ネームプレート・レベル</h2>
+    <section class="card guide guide-list">
+      <Item title="称号をもらう">
+        <ul>
+          <li>月間リング・イベント・1on1 トーナメントの記録に応じて、自動でもらえます。</li>
+          <li>新しくもらうと、お知らせが出ます。お知らせの「この称号を付ける」から、そのまま付けられます。</li>
+          <li>マイページの「称号とネームプレート」で、種類ごとのタブに分けて、持っている称号と、まだ持っていない称号の名前と取り方が見られます（取り方がひみつの称号もあります）。</li>
+          <li>イベント・1on1 の優勝・準優勝の称号は、大会ごとに見た目（チケット・メダルなど）が違います。</li>
+        </ul>
+      </Item>
+      <Item title="称号を付ける・外す">
+        <ul>
+          <li>マイページの「称号とネームプレート」で、付けたい称号を押します。外すときは「付けない」を押します。</li>
+          <li>付けた称号は、月間リング・半期ランキングの順位表、イベント・1on1 の参加者、ホームで、名前の上に出ます。</li>
+          <li>最初は何も付いていません。称号は、自分で選んだときだけ出ます。</li>
+        </ul>
+      </Item>
+      <Item title="ネームプレートの色を変える">
+        <ul>
+          <li>マイページの「称号とネームプレート」で、12色から選べます。「なし」にもできます。</li>
+          <li>順位表などで、自分の行がその色の板になります。マイページのいちばん上のプロフィールも、その色になります。</li>
+        </ul>
+      </Item>
+      <Item title="レベルと経験値（EXP）">
+        <p>マイページのいちばん上に、レベルと、次のレベルまでの EXP のゲージが出ます。EXP は、これまでの記録から次のように数えます。</p>
+        <table class="guide-table exp-table">
+          <tbody>
+            <tr><td>月間リングに参加（1日ごと）</td><td>{EXP_RULES.game}</td></tr>
+            <tr><td>月間リングの順位（1日ごと）</td><td><span class="exp-pt">1位 {EXP_RULES.ringPlace[0]}</span><span class="exp-pt">2位 {EXP_RULES.ringPlace[1]}</span><span class="exp-pt">3位 {EXP_RULES.ringPlace[2]}</span><span class="exp-pt">4位 {EXP_RULES.ringPlace[3]}</span><span class="exp-pt">5位 {EXP_RULES.ringPlace[4]}</span></td></tr>
+            <tr><td>その日の Score がプラス</td><td>{EXP_RULES.win}</td></tr>
+            <tr><td>イベントに参加</td><td>{EXP_RULES.event}</td></tr>
+            <tr><td>イベントの順位</td><td><span class="exp-pt">1位 {EXP_RULES.eventPlace[0]}</span><span class="exp-pt">2位 {EXP_RULES.eventPlace[1]}</span><span class="exp-pt">3位 {EXP_RULES.eventPlace[2]}</span></td></tr>
+            <tr><td>1on1 トーナメントに参加</td><td>{EXP_RULES.tour}</td></tr>
+            <tr><td>1on1 トーナメントの順位</td><td><span class="exp-pt">優勝 {EXP_RULES.tourWin}</span><span class="exp-pt">準優勝 {EXP_RULES.tourSecond}</span></td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li>順位の EXP は、参加の EXP に足されます（例：月間リングで1位なら {EXP_RULES.game} ＋ {EXP_RULES.ringPlace[0]}）。同じ順位で並んだときは、全員にその順位の EXP が入ります。</li>
+          <li>レベル1から2に上がるのに {needFor(1)} EXP、そこから1レベルごとに {needFor(2) - needFor(1)} ずつ多く必要になります。</li>
+          <li>記録が直されたときは、EXP とレベルもそれに合わせて変わります。</li>
+        </ul>
+      </Item>
+    </section>
+
     <h2>よくある質問</h2>
     <section class="card guide guide-list">
       <Item title="入力し忘れた">
@@ -194,6 +242,12 @@ export const GuidePage = () => (
       </Item>
       <Item title="ニックネームを変えたのに、名前が古いまま">
         <p>名前はログインしたときに更新されます。マイページの一番下からログアウトして、ログインし直してください。</p>
+      </Item>
+      <Item title="もらった称号が消えた">
+        <p>称号は、いつも今の記録から計算しています。入力ミスの記録が直されたり消されたりして条件を満たさなくなると、外れます（外れたときもお知らせが出ます）。通算 Score の称号は、一度届けば、あとで合計が戻っても外れません。</p>
+      </Item>
+      <Item title="月間王者の称号が選べない">
+        <p>「◯月リング 王者」は翌月の終わりまで、半期の王者は次の半期の終わりまで使える、期間限定の称号です。期間が過ぎると一覧には残りますが、付けられなくなります。</p>
       </Item>
       <Item title="「合計が0になっていません」と出た">
         <p>

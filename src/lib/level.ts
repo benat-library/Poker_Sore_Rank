@@ -3,23 +3,39 @@
 
 export type LevelInput = {
   games: number // 月間リングに出た戦の数
-  topHalf: number // その日の参加人数の上位半分に入った戦の数（1位も含む）
-  firsts: number // 1位の戦の数
+  ringPlaces: number[] // 月間リングで 1位〜5位 を取った戦の数（[1位, 2位, 3位, 4位, 5位]）
   wins: number // プラスで終えた戦の数
-  cups: number // イベント・1on1 に出た数
-  cupWins: number // 優勝の数
-  cupSeconds: number // 準優勝の数
+  events: number // イベントに出た数（順位が付いたもの）
+  eventPlaces: number[] // イベントで 1位〜3位 を取った数（[1位, 2位, 3位]）
+  tours: number // 1on1 に出た数（結果が決まったもの）
+  tourWins: number // 1on1 の優勝の数
+  tourSeconds: number // 1on1 の準優勝の数
 }
 
-// 配点
-export const EXP_RULES = { game: 10, topHalf: 15, first: 15, win: 5, cup: 20, cupWin: 50, cupSecond: 30 }
+// 配点（使い方ページにも同じ表を出す）
+export const EXP_RULES = {
+  game: 10, // 月間リングに参加
+  ringPlace: [30, 20, 15, 10, 5], // 月間リングの順位（1位〜5位）
+  win: 5, // プラスで終えた日
+  event: 20, // イベントに参加
+  eventPlace: [50, 30, 20], // イベントの順位（1位〜3位）
+  tour: 20, // 1on1 に参加
+  tourWin: 50, // 1on1 の優勝
+  tourSecond: 30, // 1on1 の準優勝
+}
+
+const dot = (counts: number[], points: number[]) => points.reduce((sum, p, i) => sum + p * (counts[i] ?? 0), 0)
 
 export function expOf(x: LevelInput): number {
   const r = EXP_RULES
-  return x.games * r.game + x.topHalf * r.topHalf + x.firsts * r.first + x.wins * r.win + x.cups * r.cup + x.cupWins * r.cupWin + x.cupSeconds * r.cupSecond
+  return (
+    x.games * r.game + dot(x.ringPlaces, r.ringPlace) + x.wins * r.win +
+    x.events * r.event + dot(x.eventPlaces, r.eventPlace) +
+    x.tours * r.tour + x.tourWins * r.tourWin + x.tourSeconds * r.tourSecond
+  )
 }
 
-// Lv L から L+1 に上がるのに必要な EXP（レベルが上がるほど少しずつ増える）
+// Lv L から L+1 に上がるのに必要な EXP（Lv1→2 は 50、そこから 10 ずつ増える）
 export function needFor(level: number): number {
   return 50 + 10 * (level - 1)
 }

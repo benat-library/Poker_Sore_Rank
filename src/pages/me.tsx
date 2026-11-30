@@ -173,7 +173,7 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
         </div>
         <div class="ps-stats">
           <div class="ps-stat"><small>参加</small><strong>{Number(g.count) + ev.count + tm.count}</strong></div>
-          <div class="ps-stat"><small>上位入賞</small><strong>{Number(g.top_half)}</strong></div>
+          <div class="ps-stat"><small>5位以内</small><strong>{Number(g.top5)}</strong></div>
           <div class="ps-stat"><small>通算Score</small><strong class={amountClass(Number(g.total))}>{formatAmount(Number(g.total))}</strong></div>
         </div>
       </div>

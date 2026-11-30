@@ -72,7 +72,11 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
      )
      SELECT COUNT(*) AS count,
        COALESCE(SUM(rank = 1), 0) AS firsts,
-       COALESCE(SUM(rank * 2 <= players), 0) AS top_half,
+       COALESCE(SUM(rank = 2), 0) AS seconds,
+       COALESCE(SUM(rank = 3), 0) AS thirds,
+       COALESCE(SUM(rank = 4), 0) AS fourths,
+       COALESCE(SUM(rank = 5), 0) AS fifths,
+       COALESCE(SUM(rank <= 5), 0) AS top5,
        MIN(played_on) AS first_day,
        AVG(rank) AS avg_rank,
        AVG(players) AS avg_players,
@@ -151,15 +155,16 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
   // 確定した月間リングだけを集計する
   const ev = eventSummary(eventRows.results as EventRow[])
   const tm = tournamentSummary(entryRows.results as EntryRow[], matchRows.results as MatchRow[])
-  // プロフィールのレベル（EXP は回数の足し算。順位は「その日の参加人数の上位半分」で数える）
+  // プロフィールのレベル（EXP は回数の足し算。月間リングは上位5位まで、イベントは上位3位まで順位で加算）
   const level = levelOf(expOf({
     games: Number(g.count ?? 0),
-    topHalf: Number(g.top_half ?? 0),
-    firsts: Number(g.firsts ?? 0),
+    ringPlaces: [g.firsts, g.seconds, g.thirds, g.fourths, g.fifths].map((n) => Number(n ?? 0)),
     wins: Number(g.wins ?? 0),
-    cups: ev.count + tm.list.filter((t) => t.best !== null).length,
-    cupWins: ev.list.filter((e) => e.place === 1).length + tm.firsts,
-    cupSeconds: ev.list.filter((e) => e.place === 2).length + tm.seconds,
+    events: ev.count,
+    eventPlaces: [1, 2, 3].map((p) => ev.list.filter((e) => e.place === p).length),
+    tours: tm.list.filter((t) => t.best !== null).length,
+    tourWins: tm.firsts,
+    tourSeconds: tm.seconds,
   }))
   const cutoff = latestClosedPeriod(today)
   const closed = ringList.filter((r) => r.period <= cutoff)
@@ -177,7 +182,7 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
     games: {
       count: g.count ?? 0,
       firsts: g.firsts ?? 0,
-      top_half: g.top_half ?? 0,
+      top5: g.top5 ?? 0,
       avg_rank: g.avg_rank,
       avg_players: g.avg_players,
       total: g.total ?? 0,

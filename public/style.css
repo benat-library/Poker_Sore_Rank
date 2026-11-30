@@ -981,3 +981,6 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .ps-stat strong { font-size: 1.05rem; font-weight: 800; color: var(--nm); font-variant-numeric: tabular-nums; }
 .ps-stat strong.plus { color: var(--plus); }
 .ps-stat strong.minus { color: var(--minus); }
+/* 使い方：EXP の表。右の欄は「1位 30」ごとに改行しない */
+.exp-table td:last-child { text-align: right; }
+.exp-pt { display: inline-block; white-space: nowrap; margin-left: 10px; }
