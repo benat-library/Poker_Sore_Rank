@@ -31,7 +31,7 @@ export const InfoForm = ({ label, kind, description = false }: { label: string; 
       )}
       <label>
         称号に入れる大会名（空欄なら{label}名）
-        <input id="info-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：初心者リング1st" />
+        <input id="info-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：初心者リング" />
         <small class="note">優勝・準優勝の称号は「この名前＋優勝」になります（10文字まで）。称号は短いほうがスマホで見やすくなります</small>
       </label>
       <label>

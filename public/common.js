@@ -276,7 +276,8 @@ function fillInfoForm(info) {
   const desc = document.getElementById('info-description');
   if (desc) desc.value = info.description || '';
   document.getElementById('info-title-name').value = info.title_name || '';
-  document.getElementById('info-title-look').value = info.title_look || '';
+  const look = document.getElementById('info-title-look');
+  look.value = info.title_look || look.dataset.default;
 }
 
 // ---- ブラインドストラクチャー（イベント・トーナメント共通） ----

@@ -57,7 +57,7 @@ document.getElementById('create-form').addEventListener('submit', async (event) 
     capacityInput.value = '';
     descriptionInput.value = '';
     titleNameInput.value = '';
-    document.getElementById('ranking-title-look').value = '';
+    document.getElementById('ranking-title-look').value = document.getElementById('ranking-title-look').dataset.default;
     showMessage(`「${created.name}」を作成しました`);
     loadRankings();
     loadLogs(1);
@@ -89,7 +89,7 @@ document.getElementById('tournament-form').addEventListener('submit', async (eve
     capacityEl.value = '';
     descriptionEl.value = '';
     titleNameEl.value = '';
-    document.getElementById('tournament-title-look').value = '';
+    document.getElementById('tournament-title-look').value = document.getElementById('tournament-title-look').dataset.default;
     showMessage(`「${created.name}」を作成しました`);
     loadTournaments();
     loadLogs(1);

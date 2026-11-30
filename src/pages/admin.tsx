@@ -54,7 +54,7 @@ export const AdminPage = () => (
       </label>
       <label id="title-name-field" hidden>
         称号に入れる大会名（空欄ならイベント名）
-        <input id="ranking-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：初心者リング1st" />
+        <input id="ranking-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：初心者リング" />
         <small class="note">優勝・準優勝の称号は「この名前＋優勝」になります（10文字まで）。短いほうがスマホで見やすくなります。あとから大会画面の編集モードでも変えられます</small>
       </label>
       <small id="event-note" class="note" hidden>

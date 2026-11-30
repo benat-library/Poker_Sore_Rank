@@ -83,14 +83,14 @@ export const IconMe = () => (
   </Svg>
 )
 
-// 大会の称号の型を選ぶプルダウン（空なら決まった型。イベントはチケット（ノーマル）、1on1 は対戦チケット（赤））
+// 大会の称号の型を選ぶプルダウン。最初はイベントならチケット（ノーマル）、1on1 なら対戦チケット（赤）を選んだ状態にする
+// data-default：型がまだ決まっていない大会を「情報を変える」で開いたときに選ぶ型（common.js の fillInfoForm）
 export const CupLookSelect = ({ id, kind }: { id: string; kind: 'event' | 'tour' }) => {
-  const def = CUP_TYPES.find((t) => t.key === (kind === 'event' ? DEFAULT_EVENT_LOOK : DEFAULT_TOUR_LOOK))!
+  const def = kind === 'event' ? DEFAULT_EVENT_LOOK : DEFAULT_TOUR_LOOK
   return (
-    <select id={id}>
-      <option value="">決まった型（{def.name}）</option>
+    <select id={id} data-default={def}>
       {CUP_TYPES.map((t) => (
-        <option value={t.key}>{t.name}</option>
+        <option value={t.key} selected={t.key === def}>{t.name}</option>
       ))}
     </select>
   )
