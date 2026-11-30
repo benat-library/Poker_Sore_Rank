@@ -317,3 +317,7 @@
 
 /* 小さく出すときは、札の種類によらず高さを 38px にそろえる（札はその中で上下の真ん中。行の高さが称号で変わらないように） */
 .tt-small .tt-slot { height: 38px; align-items: center; }
+/* 対戦チケット（大きいとき）：半券を広げて、年と月を読みやすくする */
+.tt-rv:not(.tt-small .tt-rv) .tt-rv-stub { width: calc(var(--h) * 1.3); padding-left: 8px; }
+.tt-rv:not(.tt-small .tt-rv) .tt-rv-vs { left: calc(var(--h) * 1.3 - var(--h) * .06); }
+.tt-rv:not(.tt-small .tt-rv) .tt-rv-main { padding-left: calc(var(--h) * .74); }
