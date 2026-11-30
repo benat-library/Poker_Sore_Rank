@@ -1006,3 +1006,28 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .me-term:empty { display: none; }
 #me-body { overflow-anchor: none; }
 .tt-unknown-en { font-family: "Cinzel", Georgia, serif; letter-spacing: 0.12em; }
+
+/* マイページを詰める：プロフィールと「1戦ごとの成績」がスマホの1画面に収まるように（月間リング・イベント・トーナメントの成績も同じ部品） */
+.me-header { margin: 4px 0 8px; }
+.me-header h1 { font-size: 1.6rem; }
+.me-section { margin: 18px 0 0; font-size: 1.1rem; }
+.me-section-note { margin: 0 0 8px; }
+.me-section + .stat-list { margin-top: 8px; }
+.stat-list { gap: 6px; }
+.stat-card { padding: 2px 16px; }
+.stat-row { min-height: 38px; }
+/* 2段のカード：上の大きな数字の行と、下の小さな行を詰める */
+.stat-row-big { min-height: 42px; }
+.stat-row-big .stat-num { font-size: 1.9rem; line-height: 1; }
+.stat-row-sub { min-height: 28px; padding-bottom: 4px; }
+.stat-row-sub .stat-num { font-size: 1.1rem; }
+.stat-num { font-size: 1.2rem; }
+/* プロフィールも少し詰める */
+.ps { gap: 8px; padding: 12px 14px 10px; margin-bottom: 4px; }
+.ps-exp { padding: 6px 10px; }
+.ps-stats { padding-top: 6px; }
+.stat-row { min-height: 34px; }
+.stat-row-big { min-height: 38px; }
+.stat-row-sub { min-height: 26px; }
+.me-header h1 { font-size: 1.4rem; }
+.me-section-note { font-size: 0.75rem; }
