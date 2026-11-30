@@ -22,8 +22,12 @@ document.querySelectorAll('.term-sw').forEach((sw) => {
     label.textContent = termShort(terms[i]);
     prev.disabled = i === 0;
     next.disabled = i === terms.length - 1;
+    // 切り替えの前後で、見出しの画面上の位置が変わらないようにする（中身の高さが変わっても画面がずれないように）
+    const before = sw.getBoundingClientRect().top;
     if (target.id === 'half-card') await showHalf(terms[i]);
     else target.querySelectorAll('[data-term]').forEach((item) => { item.hidden = item.dataset.term !== terms[i]; });
+    const moved = sw.getBoundingClientRect().top - before;
+    if (Math.abs(moved) > 1) window.scrollBy(0, moved);
     // 切り替えた向きに、少しすべらせて見せる
     target.classList.remove('term-in-left', 'term-in-right');
     void target.offsetWidth;

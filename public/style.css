@@ -997,3 +997,7 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 @keyframes term-in-right { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes term-in-left { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .term-in-right, .term-in-left { animation: none; } }
+/* 半期の切り替えで中身が入れ替わっても、ブラウザがスクロール位置を勝手に動かさないようにする */
+.term-list, #half-card { overflow-anchor: none; }
+/* すべらせる動きで、ページが一瞬横に広がらないようにする */
+.home-section { overflow-x: clip; overflow-clip-margin: 10px; }
