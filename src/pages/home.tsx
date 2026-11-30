@@ -129,7 +129,9 @@ const RingSaturdays = ({ r }: { r: Ranking }) => {
 const EventItem = ({ r, term, show }: { r: Ranking & { event_status?: keyof typeof STATUS; capacity?: number | null; entered?: number }; term: string; show: string }) => {
   const [label, cls] = STATUS[r.event_status ?? 'entry'] ?? STATUS.entry
   const count = r.capacity ? `参加 ${r.participants} / ${r.capacity}人` : `参加 ${r.participants}人`
-  const meta = [r.held_on ? `開催日 ${formatDay(r.held_on)}` : '開催日 未定', count, r.entered ? '申し込み済み' : ''].filter(Boolean)
+  // 開催日の行と、参加人数（と申し込み済み）の行に分ける
+  const date = r.held_on ? `開催日 ${formatDay(r.held_on)}` : '開催日 未定'
+  const people = [count, r.entered ? '申し込み済み' : ''].filter(Boolean)
   return (
     <li class="card list-item ev-card" data-term={term} hidden={term !== show}>
       <a class="list-link ev-link" href={`/event/${r.id}`}>
@@ -138,7 +140,8 @@ const EventItem = ({ r, term, show }: { r: Ranking & { event_status?: keyof type
             <span class={`badge ${cls}`}>{label}</span>
             {r.name}
           </div>
-          <div class="list-meta">{meta.join(' ・ ')}</div>
+          <div class="list-meta">{date}</div>
+          <div class="list-meta">{people.join(' ・ ')}</div>
         </div>
         {r.winner && (
           <div class="ev-winner">
