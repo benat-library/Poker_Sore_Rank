@@ -1,4 +1,5 @@
 import { CUP_TYPES, DEFAULT_EVENT_LOOK, DEFAULT_TOUR_LOOK } from '../lib/titles'
+import { termOf } from '../lib/period'
 // 複数の画面で使う部品（サーバーで画面を作るとき用）
 
 // 一覧は10件ずつ表示する（public/common.js の PAGE_SIZE と同じ）
@@ -93,5 +94,27 @@ export const CupLookSelect = ({ id, kind }: { id: string; kind: 'event' | 'tour'
         <option value={t.key} selected={t.key === def}>{t.name}</option>
       ))}
     </select>
+  )
+}
+
+// ---- ホームの一覧の、半期ごとの切り替え（見出しの右の「‹ 期間 ›」。動かすのは public/home.js） ----
+// 日付（YYYY-MM-DD）または年月（YYYY-MM）が属する半期（例：2026-2）
+export const termOfDate = (date: string) => termOf(date.slice(0, 7))
+// 半期の短い名前（例：2026-2 → 2026 後期）
+export const termShort = (term: string) => {
+  const [y, h] = term.split('-')
+  return `${y} ${h === '1' ? '前期' : '後期'}`
+}
+// 切り替え（terms は古い順。最初は最新を選んだ状態。1つしかないときは出さない）
+// target：切り替える一覧の id（その中の [data-term] の項目を見せる・隠す）。half を付けると半期ランキングのカード用
+export const TermSwitch = ({ target, terms, current }: { target: string; terms: string[]; current: string }) => {
+  if (terms.length <= 1) return null
+  const i = terms.indexOf(current)
+  return (
+    <div class="term-sw" data-target={target} data-terms={terms.join(',')} data-current={current}>
+      <button type="button" class="term-sw-btn" data-step="-1" aria-label="前の半期" disabled={i <= 0}>‹</button>
+      <span class="term-sw-label" aria-live="polite">{termShort(current)}</span>
+      <button type="button" class="term-sw-btn" data-step="1" aria-label="次の半期" disabled={i >= terms.length - 1}>›</button>
+    </div>
   )
 }

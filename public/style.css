@@ -984,3 +984,16 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 /* 使い方：EXP の表。右の欄は「1位 30」ごとに改行しない */
 .exp-table td:last-child { text-align: right; }
 .exp-pt { display: inline-block; white-space: nowrap; margin-left: 10px; }
+
+/* ホーム：見出しの右の、半期の切り替え「‹ 期間 ›」 */
+.home-head-text { flex: 1; min-width: 0; }
+.term-sw { flex-shrink: 0; display: inline-flex; align-items: center; height: 34px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+.term-sw-btn { width: 32px; height: 34px; border: 0; background: none; color: var(--on-felt); font: inherit; font-size: 1.1rem; cursor: pointer; }
+.term-sw-btn:disabled { opacity: 0.3; cursor: default; }
+.term-sw-label { min-width: 5.4em; text-align: center; font-size: 0.78rem; font-weight: 800; color: var(--on-felt); white-space: nowrap; }
+/* 切り替えたときに少しすべらせる */
+.term-in-right { animation: term-in-right 0.22s ease-out; }
+.term-in-left { animation: term-in-left 0.22s ease-out; }
+@keyframes term-in-right { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes term-in-left { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .term-in-right, .term-in-left { animation: none; } }

@@ -61,14 +61,14 @@ async function hasResults(db: D1Database, id: number) {
 // ホーム画面でも、サーバーで一覧を埋めて返すために使う
 export async function listTournaments(db: D1Database, me: string) {
   const { results } = await db.prepare(
-    `SELECT t.id, t.name, t.held_on, t.capacity, t.status, COUNT(e.id) AS entries, COALESCE(MAX(e.discord_id = ?), 0) AS entered
+    `SELECT t.id, t.name, t.held_on, t.created_at, t.capacity, t.status, COUNT(e.id) AS entries, COALESCE(MAX(e.discord_id = ?), 0) AS entered
      FROM tournaments t LEFT JOIN tournament_entries e ON e.tournament_id = t.id
      WHERE t.deleted_at IS NULL
      GROUP BY t.id
      ORDER BY COALESCE(t.held_on, substr(t.created_at, 1, 10)) DESC, t.id DESC`
   )
     .bind(me)
-    .all<{ id: number; name: string; held_on: string | null; capacity: number | null; status: Tournament['status']; entries: number; entered: number }>()
+    .all<{ id: number; name: string; held_on: string | null; created_at: string; capacity: number | null; status: Tournament['status']; entries: number; entered: number }>()
   return results
 }
 
