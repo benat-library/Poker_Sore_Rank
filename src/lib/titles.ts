@@ -226,7 +226,7 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     const first = (pred: (g: Game) => boolean) => list.find(pred)?.played_on ?? null
     const feats: [string, string, string, string, string, number, string | null][] = [
       ['oneshot', '一発勝負', 'violet', 'bolt', 'リバイ0回で1位', 55, first((g) => g.rank === 1 && g.rebuys === 0)],
-      ['phoenix', '不死鳥', 'crimson', 'flame', 'リバイ3回以上してから、プラスで終えます', 54, first((g) => (g.rebuys ?? 0) >= 3 && g.amount > 0)],
+      ['phoenix', '不死鳥', 'crimson', 'flame', 'リバイ3回以上してから、プラスで終える', 54, first((g) => (g.rebuys ?? 0) >= 3 && g.amount > 0)],
       ['triple', 'トリプルアップ', 'emerald', 'stack', `リバイなしで、最終チップ ${input.startChips * 3} 以上`, 53, first((g) => g.rebuys === 0 && g.final_chips !== null && g.final_chips >= input.startChips * 3)],
       ['three-wins', '三連勝', 'navy', 'stars', '出た戦で3回続けて1位', 56, streakReached(list.map((g) => ({ ok: g.rank === 1, on: g.played_on })), 3)],
       ['steady', '安定株', 'teal', 'chart', '出た戦で5回続けてプラス', 50, streakReached(list.map((g) => ({ ok: g.amount > 0, on: g.played_on })), 5)],
@@ -265,7 +265,7 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     // ネタ枠（1戦で決まるもの）
     const fun: [string, string, string, string | null][] = [
       ['zombie', 'ゾンビ', '1日でリバイ5回以上', first((g) => (g.rebuys ?? 0) >= 5)],
-      ['even', 'プラマイゼロ', 'Score ちょうど 0 で終えます', first((g) => g.amount === 0)],
+      ['even', 'プラマイゼロ', 'Score ちょうど 0 で終える', first((g) => g.amount === 0)],
       ['repdigit', 'ゾロ目', '最終チップが 111・222・333…', first((g) => g.final_chips !== null && isRepdigit(g.final_chips))],
       ['seven', 'ラッキー7', '最終チップが 777', first((g) => g.final_chips === 777)],
       ['so-close', 'あと一歩', '1位と1点差の2位', first((g) => g.rank === 2 && g.amount === g.top - 1)],
@@ -278,7 +278,7 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
       if (now - prev >= 60) { back = list[i]; break }
       prev = now
     }
-    fun.push(['welcome-back', 'おかえり', '60日以上あけて、月間リングに戻ってきます', back?.played_on ?? null])
+    fun.push(['welcome-back', 'おかえり', '60日以上あけて、月間リングに戻ってくる', back?.played_on ?? null])
     for (const [key, label, cond, on] of fun) {
       if (on) add(player, { key, label, family: 'dot', look: key, icon: key, cond, weight: 5, on })
     }
@@ -318,8 +318,8 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     const [y, m] = e.date.split('-')
     const ticket = { family: 'ticket' as const, icon: 'trophy', ym: [y, m] as [string, string], on: e.date }
     if (e.status === 'finished' && e.place === 1) add(e.player_key, { ...ticket, key: `event:${e.id}:win`, label: `${e.name} 優勝`, look: 'cream', cond: `イベント「${e.name}」で優勝`, weight: 88 })
-    if (e.status === 'finished' && e.place === 2) add(e.player_key, { ...ticket, key: `event:${e.id}:final`, label: `${e.name} ファイナリスト`, look: 'blue', cond: `イベント「${e.name}」で最後の2人に残りました`, weight: 84 })
-    if (e.place !== null && e.place === e.players && e.players >= 2) add(e.player_key, { key: `first-out:${e.id}`, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛びます', weight: 5, on: e.date })
+    if (e.status === 'finished' && e.place === 2) add(e.player_key, { ...ticket, key: `event:${e.id}:final`, label: `${e.name} ファイナリスト`, look: 'blue', cond: `イベント「${e.name}」で最後の2人に残る`, weight: 84 })
+    if (e.place !== null && e.place === e.players && e.players >= 2) add(e.player_key, { key: `first-out:${e.id}`, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ', weight: 5, on: e.date })
   }
 
   // 1on1 トーナメント（決勝に進んだ2人がファイナリスト、終了したら勝者は優勝に変わる）
@@ -337,7 +337,7 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
       if (entry.entry_id !== final.player1_entry_id && entry.entry_id !== final.player2_entry_id) continue
       const base = { family: 'ticket' as const, icon: 'trophy', ym: [y, m] as [string, string], on: t.date }
       if (entry.entry_id === champion) add(entry.player_key, { ...base, key: `tour:${tourId}:win`, label: `${t.name} 優勝`, look: 'gold', cond: `1on1「${t.name}」で優勝`, weight: 88 })
-      else add(entry.player_key, { ...base, key: `tour:${tourId}:final`, label: `${t.name} ファイナリスト`, look: 'pink', cond: `1on1「${t.name}」で決勝に進みました`, weight: 84 })
+      else add(entry.player_key, { ...base, key: `tour:${tourId}:final`, label: `${t.name} ファイナリスト`, look: 'pink', cond: `1on1「${t.name}」で決勝に進む`, weight: 84 })
     }
   }
 
@@ -359,11 +359,11 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
   for (const m of input.manual) {
     const [y, mo] = m.on.split('-')
     const royal = m.kind === 'royal'
-    add(m.player_key, { key: `manual:${m.id}`, label: royal ? 'ロイヤルフラッシュ' : m.label, family: 'ticket', look: royal ? 'royal' : 'gray', icon: royal ? 'crown' : 'star', ym: [y, mo], cond: royal ? 'ロイヤルフラッシュを出しました（運営が記録）' : '運営からの特別賞', weight: 86, on: m.on })
+    add(m.player_key, { key: `manual:${m.id}`, label: royal ? 'ロイヤルフラッシュ' : m.label, family: 'ticket', look: royal ? 'royal' : 'gray', icon: royal ? 'crown' : 'star', ym: [y, mo], cond: royal ? 'ロイヤルフラッシュを出した（運営が記録）' : '運営からの特別賞', weight: 86, on: m.on })
   }
 
   // 夜ふかし
-  for (const row of input.lateNight) add(row.player_key, { key: 'night-owl', label: '夜ふかし', family: 'dot', look: 'night-owl', icon: 'night-owl', cond: '深夜2〜5時に Score を入力します', weight: 5, on: row.on })
+  for (const row of input.lateNight) add(row.player_key, { key: 'night-owl', label: '夜ふかし', family: 'dot', look: 'night-owl', icon: 'night-owl', cond: '深夜2〜5時に Score を入力する', weight: 5, on: row.on })
 
   // 並びをそろえる（格の高い順、同じなら新しい順）
   for (const list of out.values()) list.sort((a, b) => b.weight - a.weight || cmp(b.on, a.on) || cmp(a.key, b.key))
@@ -420,7 +420,7 @@ export const TITLE_CATALOG: CatalogItem[] = [
   ...WIN_STEPS.map((s) => ({ tab: 'win' as const, key: `win:${s.n}`, label: s.label, family: 'metal' as const, look: s.look, icon: s.icon, sub: s.sub, cond: `月間リングで1位 ${s.n}回` })),
   ...PLAY_STEPS.map((s) => ({ tab: 'play' as const, key: `play:${s.n}`, label: s.label, family: 'wa' as const, look: s.look, icon: '', seal: s.seal, cond: s.n === 1 ? '月間リングに初参加' : `月間リングに参加 ${s.n}戦` })),
   { tab: 'feat', key: 'oneshot', label: '一発勝負', family: 'ribbon', look: 'violet', icon: 'bolt', cond: 'リバイ0回で1位' },
-  { tab: 'feat', key: 'phoenix', label: '不死鳥', family: 'ribbon', look: 'crimson', icon: 'flame', cond: 'リバイ3回以上してから、プラスで終えます' },
+  { tab: 'feat', key: 'phoenix', label: '不死鳥', family: 'ribbon', look: 'crimson', icon: 'flame', cond: 'リバイ3回以上してから、プラスで終える' },
   { tab: 'feat', key: 'triple', label: 'トリプルアップ', family: 'ribbon', look: 'emerald', icon: 'stack', cond: 'リバイなしで、最終チップ 600 以上' },
   { tab: 'feat', key: 'three-wins', label: '三連勝', family: 'ribbon', look: 'navy', icon: 'stars', cond: '出た戦で3回続けて1位' },
   { tab: 'feat', key: 'steady', label: '安定株', family: 'ribbon', look: 'teal', icon: 'chart', cond: '出た戦で5回続けてプラス' },
@@ -432,14 +432,14 @@ export const TITLE_CATALOG: CatalogItem[] = [
   ...RING_WIN_STEPS.map((s) => ({ tab: 'ring' as const, key: `ring-wins:${s.n}`, label: s.label, family: 'neon' as const, look: s.look, icon: 'crown', cond: `月間リングの確定1位 ${s.n}回` })),
   { tab: 'limited', key: 'ring-king', prefix: true, label: '◯月 王者', family: 'sash', look: 'crimson', icon: 'crown', cond: '月間リングで1位（翌月の終わりまで使えます）' },
   { tab: 'limited', key: 'term-king', prefix: true, label: '◯期 王者', family: 'sash', look: 'royal', icon: 'trophy', cond: '半期ランキングで1位（次の半期の終わりまで使えます）' },
-  { tab: 'fun', key: 'first-out', prefix: true, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛びます' },
+  { tab: 'fun', key: 'first-out', prefix: true, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ' },
   { tab: 'fun', key: 'zombie', label: 'ゾンビ', family: 'dot', look: 'zombie', icon: 'zombie', cond: '1日でリバイ5回以上' },
-  { tab: 'fun', key: 'welcome-back', label: 'おかえり', family: 'dot', look: 'welcome-back', icon: 'welcome-back', cond: '60日以上あけて、月間リングに戻ってきます' },
-  { tab: 'fun', key: 'even', label: 'プラマイゼロ', family: 'dot', look: 'even', icon: 'even', cond: 'Score ちょうど 0 で終えます' },
+  { tab: 'fun', key: 'welcome-back', label: 'おかえり', family: 'dot', look: 'welcome-back', icon: 'welcome-back', cond: '60日以上あけて、月間リングに戻ってくる' },
+  { tab: 'fun', key: 'even', label: 'プラマイゼロ', family: 'dot', look: 'even', icon: 'even', cond: 'Score ちょうど 0 で終える' },
   { tab: 'fun', key: 'repdigit', label: 'ゾロ目', family: 'dot', look: 'repdigit', icon: 'repdigit', cond: '最終チップが 111・222・333…' },
   { tab: 'fun', key: 'seven', label: 'ラッキー7', family: 'dot', look: 'seven', icon: 'seven', cond: '最終チップが 777' },
   { tab: 'fun', key: 'so-close', label: 'あと一歩', family: 'dot', look: 'so-close', icon: 'so-close', cond: '1位と1点差の2位' },
-  { tab: 'fun', key: 'night-owl', label: '夜ふかし', family: 'dot', look: 'night-owl', icon: 'night-owl', cond: '深夜2〜5時に Score を入力します' },
+  { tab: 'fun', key: 'night-owl', label: '夜ふかし', family: 'dot', look: 'night-owl', icon: 'night-owl', cond: '深夜2〜5時に Score を入力する' },
 ]
 
 // 取った称号が、図鑑のどれに当たるか（大会・特別の称号は図鑑にないので undefined）
