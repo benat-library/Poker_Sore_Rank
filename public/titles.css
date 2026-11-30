@@ -288,12 +288,12 @@
 .tt-small .tt-rv { --h: 32px; } .tt-small .tt-pq, .tt-small .tt-pn, .tt-small .tt-md { --h: 30px; }
 /* 小さいときも、大会の称号の文字は 11px より小さくしない */
 .tt-small .tt-rt-txt, .tt-small .tt-rt-m, .tt-small .tt-rv-txt, .tt-small .tt-rv-m, .tt-small .tt-pq-txt, .tt-small .tt-pn-txt, .tt-small .tt-md-txt { font-size: 11.5px; }
-.tt-small .tt-rv-vs { font-size: 15px; left: calc(var(--h) * 1.34 - 3px); }
+.tt-small .tt-rv-vs { font-size: 15px; left: 48px; }
 /* 小さい対戦チケット：半券を広げて、年と月を読みやすくする（左の切り欠きとミシン目に字がかからないように） */
-.tt-small .tt-rv-stub { width: calc(var(--h) * 1.34); padding-left: 7px; gap: 1px; }
-.tt-small .tt-rv-y { font-size: 11px; letter-spacing: .04em; }
+.tt-small .tt-rv-stub { width: 52px; padding-left: 9px; gap: 1px; }
+.tt-small .tt-rv-y { font-size: 11px; letter-spacing: 0; }
 .tt-small .tt-rv-m { font-size: 14px; }
-.tt-small .tt-rv-main { padding-left: calc(var(--h) * .62); }
+.tt-small .tt-rv-main { padding-left: 22px; }
 
 @media (prefers-reduced-motion: reduce) { .tt-rx, .tt-rx-in::before { animation: none; } }
 
