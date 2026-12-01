@@ -1,6 +1,6 @@
 // マイページ：月間リング・イベント・トーナメントの通算成績。サーバーで最初から埋めて返す（空の画面が一瞬見えないように）
 // 管理者が「表示する人」を切り替えたときは、成績の部分（MeBody）だけをサーバーで作り直して差し替える（/me/stats。URLは変わらない）
-// 一覧の10件ずつの切り替えは me.js（common.js の paginateList）が見せる・隠すで行う。見た目を作るのはこのファイルだけ
+// 一覧の半期ごとの切り替え（‹ 期間 ›）は me.js（common.js の setupTermSwitches）が見せる・隠すで行う。見た目を作るのはこのファイルだけ
 import { amountClass, formatAmount, formatDay } from '../lib/format'
 import type { PlayerStats } from '../routes/stats'
 import { RingBadge, TermSwitch, termOfDate } from './parts'

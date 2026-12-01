@@ -6,7 +6,7 @@
 //   その変更のあとの作り直しに任せて、古い計算では上書きしない
 import { PLAYER_KEY, EVENT_KEY, ENTRY_KEY } from './keys'
 import { START_CHIPS } from './rules'
-import { closedOnOf, lastDayOf, latestClosedPeriod, termClosed, termOf, termRange, todayJst } from './period'
+import { closedOnOf, graceEndOf, latestClosedPeriod, termClosed, termOf, termRange, todayJst } from './period'
 import { computeTitles, pickShown, usable, type Title, type TitleInput, type RingInfo, type TermInfo } from './titles'
 
 // 次の月（YYYY-MM）
@@ -65,13 +65,13 @@ export async function loadTitleInput(db: D1Database, today: string): Promise<Tit
     db.prepare('SELECT id, discord_id AS player_key, kind, label, given_on AS "on" FROM manual_titles WHERE deleted_at IS NULL'),
   ])
 
-  // 月間リングの確定と、月間王者の称号を使える期間（確定した日〜翌月末）
+  // 月間リングの確定と、月間王者の称号を使える期間（確定した日〜翌月分が確定する前の日。確定した日に次の王者へ切り替わる）
   const cutoff = latestClosedPeriod(today)
   const ringList = (rings.results as { id: number; period: string }[]).map(
-    (r): RingInfo => ({ id: r.id, period: r.period, closed: r.period <= cutoff, closed_on: closedOnOf(r.period), valid_to: lastDayOf(nextMonth(r.period)) })
+    (r): RingInfo => ({ id: r.id, period: r.period, closed: r.period <= cutoff, closed_on: closedOnOf(r.period), valid_to: graceEndOf(nextMonth(r.period)) })
   )
 
-  // 半期の確定と、半期王者の称号を使える期間（確定した日〜次の半期の末）
+  // 半期の確定と、半期王者の称号を使える期間（確定した日〜次の半期が確定する前の日）
   const terms = new Map<string, string[]>()
   for (const r of ringList) terms.set(termOf(r.period), [...(terms.get(termOf(r.period)) ?? []), r.period])
   const termList = [...terms].map(([term, periods]): TermInfo => {
@@ -82,7 +82,7 @@ export async function loadTitleInput(db: D1Database, today: string): Promise<Tit
       periods,
       closed: termClosed(term, today),
       closed_on: closedOnOf(termRange(term).to),
-      valid_to: lastDayOf(termRange(nextTerm(term)).to),
+      valid_to: graceEndOf(termRange(nextTerm(term)).to),
     }
   })
 

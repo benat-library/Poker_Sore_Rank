@@ -73,9 +73,6 @@ a { color: #1d4ed8; }
 }
 
 /* ページ上部 */
-.section-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 24px 0 8px; }
-.section-header h2 { margin: 0; }
-.section-header-first { margin-top: 8px; }
 .page-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
 
 /* カード・リスト */
@@ -149,8 +146,6 @@ input[type="text"], input[type="search"], input[type="date"], input[inputmode="n
 .message.error { background: var(--minus); }
 
 /* 削除モード（通常時は削除ボタンを隠す） */
-.delete-btn { display: none; }
-.delete-mode .delete-btn { display: inline-flex; }
 #delete-mode[aria-pressed="true"] { background: var(--minus); border-color: var(--minus); color: #fff; }
 
 /* 順位表 */
@@ -161,7 +156,6 @@ input[type="text"], input[type="search"], input[type="date"], input[inputmode="n
 .standings th { font-size: 0.8rem; color: var(--muted); font-weight: normal; }
 .standings .col-rank { width: 3em; text-align: center; }
 .standings .col-name { overflow-wrap: anywhere; }
-.standings .col-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .standings td.plus, .standings td.minus { font-weight: bold; }
 /* 順位（1〜3位はポーカーチップ風の丸で表示） */
 .rank-chip { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; font-weight: bold; font-variant-numeric: tabular-nums; }
@@ -205,25 +199,28 @@ select {
 .page-footer { display: flex; justify-content: center; margin: 32px 0 16px; }
 
 /* マイページの戦績（左に項目名、右に数字と単位） */
-.me-header { text-align: center; margin: 8px 0 12px; }
-.me-header h1 { margin: 0; font-size: 2rem; letter-spacing: 0.2em; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
-.me-name { margin: 0; font-size: 1.1rem; font-weight: 700; overflow-wrap: anywhere; }
-.club-badge { display: inline-block; margin-left: 6px; padding: 1px 10px; border-radius: 999px; background: var(--gold); color: #fff; font-size: 0.8rem; font-weight: 800; vertical-align: 2px; }
-.me-section { margin: 28px 0 2px; text-align: center; font-size: 1.25rem; letter-spacing: 0.1em; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
-.me-section-note { margin: 0 0 10px; text-align: center; }
+.me-header { text-align: center; margin: 4px 0 8px; }
+.me-header h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.2em; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+.me-section { margin: 18px 0 0; text-align: center; font-size: 1.1rem; letter-spacing: 0.1em; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+.me-section-note { margin: 0 0 8px; text-align: center; font-size: 0.75rem; }
 /* 説明文のない見出し（月間リングごとの順位）は一覧との間を空ける */
 .me-section + .list { margin-top: 16px; }
 /* 説明文のない見出し（イベント・トーナメントの成績）は、成績のカードとの間を空ける */
-.me-section + .stat-list { margin-top: 12px; }
-.stat-list { display: flex; flex-direction: column; gap: 10px; }
-.stat-card { padding: 6px 20px; }
-.stat-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.me-section + .stat-list { margin-top: 8px; }
+/* プロフィールと「1戦ごとの成績」がスマホの1画面に収まるように詰めてある（月間リング・イベント・トーナメントの成績も同じ部品） */
+.stat-list { display: flex; flex-direction: column; gap: 6px; }
+.stat-card { padding: 2px 16px; }
+.stat-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; }
+/* 2段のカード：上の大きな数字の行と、下の小さな行 */
+.stat-row-big { min-height: 38px; }
+.stat-row-sub { min-height: 26px; padding-bottom: 4px; }
+.stat-row-sub .stat-num { font-size: 1.1rem; }
 .stat-label { font-weight: 800; color: var(--primary); letter-spacing: 0.06em; }
 .stat-row-sub .stat-label { font-weight: 700; color: var(--ink-sub); font-size: 0.95rem; }
 .stat-value { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.stat-num { font-size: 1.35rem; letter-spacing: 0.03em; }
+.stat-num { font-size: 1.2rem; letter-spacing: 0.03em; }
 .stat-unit { margin-left: 4px; font-size: 0.95rem; color: var(--ink-sub); }
-.stat-row-big .stat-num { font-size: 2.3rem; font-weight: 800; line-height: 1.1; color: var(--highlight-gold); }
+.stat-row-big .stat-num { font-size: 1.9rem; font-weight: 800; line-height: 1; color: var(--highlight-gold); }
 .stat-row-big #game-winrate .stat-num { color: var(--highlight-teal); }
 
 /* 推移グラフ */
@@ -552,7 +549,6 @@ input[type="date"]::-webkit-date-and-time-value, input[type="month"]::-webkit-da
 
 /* 編集モード（管理者）でだけ表示する要素 */
 body:not(.admin-mode) .admin-only { display: none !important; }
-.admin-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--brand-red); color: #fff; font-size: 0.75rem; font-weight: bold; }
 /* 編集モードの切り替えボタン（管理者だけ。画面右下に固定） */
 .edit-toggle {
   position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 50;
@@ -588,8 +584,6 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 }
 #member-view-on { margin: 4px 0 8px; }
 
-/* マイページ：管理者の印（部員の金に対して、ロゴの赤） */
-.admin-role-badge { background: var(--brand-red); }
 
 /* ---- ホーム：月間リング・トーナメント・半期ランキングを見た目で区別する ---- */
 .home-section + .home-section { margin-top: 32px; }
@@ -714,7 +708,7 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .half-top-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .half-top-row:last-child { border-bottom: none; }
 .half-top-row .rank-chip { width: 26px; height: 26px; font-size: 0.85rem; }
-.half-top-name { flex: 1; min-width: 0; font-weight: bold; overflow-wrap: anywhere; }
+.half-top-name { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 4px; font-weight: bold; overflow-wrap: anywhere; }
 .half-top-total { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .half-top-total.plus { color: var(--plus); }
 .half-top-total.minus { color: var(--minus); }
@@ -772,8 +766,7 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .me-place .rank-chip { width: 28px; height: 28px; font-size: 0.85rem; }
 .me-tm-link { display: flex; align-items: center; gap: 12px; padding-right: 0; }
 .me-list .tm-card::after { content: none; }
-.me-tm-result { width: 30%; text-align: center; }
-.me-tm-result { flex-shrink: 0; font-weight: 800; font-size: 0.95rem; color: #fff; }
+.me-tm-result { width: 30%; text-align: center; flex-shrink: 0; font-weight: 800; font-size: 0.95rem; color: #fff; }
 .me-tm-result.champion { color: var(--bk-gold); }
 
 /* イベント・トーナメントの参加者は、名前が切れないよう縦一列に並べる */
@@ -789,7 +782,6 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .info-fold > summary h2 { margin-top: 8px; font-size: 1rem; }
 
 /* マイページ：名前と印（成績の部分の先頭） */
-.me-body > .me-name { text-align: center; margin: -4px 0 12px; }
 .me-body > .muted { text-align: center; }
 
 /* グラフ欄：記録が1日分だけのときの案内（枠の中央に、上下の余白をそろえて出す） */
@@ -895,12 +887,6 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .rrow.tt-np .rr-score.plus { color: var(--plus); }
 .rrow.tt-np .rr-score.minus { color: var(--minus); }
 
-/* マイページ：名前の上の称号と、ネームプレート */
-.me-body > .me-nameplate { display: grid; justify-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: -4px auto 12px; }
-.me-body > .me-nameplate > .me-name { text-align: center; margin: 0; }
-.me-nameplate.tt-np { padding: 12px 16px 12px; }
-.me-nameplate.tt-np .me-name { color: var(--nm); }
-.me-title { max-width: 100%; }
 
 /* マイページ：称号とネームプレートの設定 */
 .tt-settings { display: grid; gap: 10px; margin-bottom: 12px; }
@@ -926,7 +912,6 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .tt-who { display: grid; justify-items: start; gap: 5px; flex: 1; min-width: 0; }
 .tt-who > .tm-entry-name { width: 100%; }
 /* ホーム：半期の上位と、月間リングの優勝バナー */
-.half-top-name { display: grid; justify-items: start; gap: 4px; }
 .half-top-title, .champ-title { display: block; margin-bottom: 4px; }
 #manual-title-list { margin-top: 10px; }
 
@@ -942,9 +927,6 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .tt-panel > .note { margin: 0; }
 /* まだ取っていない称号（取り方つき） */
 .tt-locked { cursor: default; background: var(--soft); border-style: dashed; }
-.me-roles { display: flex; justify-content: center; gap: 6px; margin: 0; }
-.me-roles .club-badge { margin-left: 0; }
-.me-title { display: flex; justify-content: center; width: 100%; }
 /* まだ取っていない称号の、無地の枠（デザインは取ってからのお楽しみ） */
 .tt-unknown {
   display: inline-flex; align-items: center; height: 26px; padding: 0 14px; border-radius: 6px;
@@ -952,7 +934,7 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 }
 
 /* マイページのプロフィール（ステータス型）。形はネームプレートの板（titles.css の .tt-np・.tt-np-cut）、その上に角の印・細い線・EXP のゲージ */
-.ps { --cut: 12px; position: relative; display: grid; gap: 10px; margin: 0 0 16px; padding: 14px 16px 12px; text-align: left; }
+.ps { --cut: 12px; position: relative; display: grid; gap: 8px; margin: 0 0 4px; padding: 12px 14px 10px; text-align: left; }
 .ps.tt-dark { --hud: rgba(255, 255, 255, 0.18); --hud-strong: rgba(255, 255, 255, 0.55); --panel: rgba(0, 0, 0, 0.22); --sub: rgba(255, 255, 255, 0.72); --gauge: #f3cf62; --gauge-off: rgba(255, 255, 255, 0.14); }
 .ps.tt-light { --hud: rgba(0, 0, 0, 0.14); --hud-strong: rgba(0, 0, 0, 0.45); --panel: rgba(255, 255, 255, 0.45); --sub: rgba(0, 0, 0, 0.6); --gauge: #9a6b05; --gauge-off: rgba(0, 0, 0, 0.1); }
 .ps::before, .ps::after { content: ""; position: absolute; width: 14px; height: 14px; border: 1.5px solid var(--hud-strong); pointer-events: none; }
@@ -969,12 +951,12 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .ps-mid { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 6px; }
 .ps-role { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1px solid var(--hud-strong); border-radius: 3px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; color: var(--nm); }
 .ps-role.admin { border-color: #ff6b7a; box-shadow: inset 3px 0 0 #e0293f; padding-left: 9px; }
-.ps-exp { display: grid; gap: 5px; padding: 8px 10px; border-radius: 4px; background: var(--panel); }
+.ps-exp { display: grid; gap: 5px; padding: 6px 10px; border-radius: 4px; background: var(--panel); }
 .ps-exp-row { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--sub); }
 .ps-exp-row b { font: 700 11px/1 "Cinzel", Georgia, serif; letter-spacing: 0.16em; color: var(--nm); }
 .ps-gauge { height: 7px; border-radius: 4px; background: var(--gauge-off); overflow: hidden; }
 .ps-gauge i { display: block; height: 100%; border-radius: 4px; background: var(--gauge); box-shadow: 0 0 6px var(--gauge); }
-.ps-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 8px; border-top: 1px solid var(--hud); }
+.ps-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 6px; border-top: 1px solid var(--hud); }
 .ps-stat { display: grid; justify-items: center; gap: 1px; }
 .ps-stat + .ps-stat { border-left: 1px solid var(--hud); }
 .ps-stat small { font-size: 0.66rem; font-weight: 700; color: var(--sub); }
@@ -1007,27 +989,3 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 #me-body { overflow-anchor: none; }
 .tt-unknown-en { font-family: "Cinzel", Georgia, serif; letter-spacing: 0.12em; }
 
-/* マイページを詰める：プロフィールと「1戦ごとの成績」がスマホの1画面に収まるように（月間リング・イベント・トーナメントの成績も同じ部品） */
-.me-header { margin: 4px 0 8px; }
-.me-header h1 { font-size: 1.6rem; }
-.me-section { margin: 18px 0 0; font-size: 1.1rem; }
-.me-section-note { margin: 0 0 8px; }
-.me-section + .stat-list { margin-top: 8px; }
-.stat-list { gap: 6px; }
-.stat-card { padding: 2px 16px; }
-.stat-row { min-height: 38px; }
-/* 2段のカード：上の大きな数字の行と、下の小さな行を詰める */
-.stat-row-big { min-height: 42px; }
-.stat-row-big .stat-num { font-size: 1.9rem; line-height: 1; }
-.stat-row-sub { min-height: 28px; padding-bottom: 4px; }
-.stat-row-sub .stat-num { font-size: 1.1rem; }
-.stat-num { font-size: 1.2rem; }
-/* プロフィールも少し詰める */
-.ps { gap: 8px; padding: 12px 14px 10px; margin-bottom: 4px; }
-.ps-exp { padding: 6px 10px; }
-.ps-stats { padding-top: 6px; }
-.stat-row { min-height: 34px; }
-.stat-row-big { min-height: 38px; }
-.stat-row-sub { min-height: 26px; }
-.me-header h1 { font-size: 1.4rem; }
-.me-section-note { font-size: 0.75rem; }

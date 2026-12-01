@@ -1,5 +1,5 @@
 // ホーム画面。月間リング・イベント・トーナメント・半期ランキングを、サーバーで最初から埋めて返す（空の画面が一瞬見えないように）
-// 一覧は全件を描き、10件ずつ（月間リングは半期分の6件ずつ・最新の半期から表示）の切り替えは home.js（common.js の paginateList）が見せる・隠すで行う。見た目を作るのはこのファイルだけ
+// 一覧は全件を描き、半期ごとの切り替え（‹ 期間 ›）は home.js（common.js の setupTermSwitches）が見せる・隠すで行う。見た目を作るのはこのファイルだけ
 // リングや大会の作成・削除は管理者ページで行う
 import { amountClass, formatAmount, formatDay, formatMonthDay } from '../lib/format'
 import { todayJst } from '../lib/period'

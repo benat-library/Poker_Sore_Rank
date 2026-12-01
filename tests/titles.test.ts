@@ -122,7 +122,7 @@ test('皆勤：確定したリングで、開催日すべてに出た月が3か�
   assert.ok(!keys(open, 'a').includes('attend:3'))
 })
 
-test('月間王者は確定したリングの合計1位。翌月末まで使える。同点は2人とも', () => {
+test('月間王者は確定したリングの合計1位。翌月分が確定するまで使える。同点は2人とも', () => {
   const rings = [ring(1, '2026-04'), ring(2, '2026-05', false)]
   const days = [
     { ...day('a', '2026-04-05', 100), ranking_id: 1 },
@@ -147,8 +147,8 @@ test('月間リングの確定1位が3回で月間三冠', () => {
 
 test('半期王者は確定した半期の合計1位だけ', () => {
   const terms = [
-    { term: '2026-1', label: '2026前期', periods: ['2026-04', '2026-05'], closed: true, closed_on: '2026-10-04', valid_to: '2027-03-31' },
-    { term: '2026-2', label: '2026後期', periods: ['2026-10'], closed: false, closed_on: '2027-04-04', valid_to: '2027-09-30' },
+    { term: '2026-1', label: '2026前期', periods: ['2026-04', '2026-05'], closed: true, closed_on: '2026-10-04', valid_to: '2027-04-03' },
+    { term: '2026-2', label: '2026後期', periods: ['2026-10'], closed: false, closed_on: '2027-04-04', valid_to: '2027-10-03' },
   ]
   const days = [day('a', '2026-04-05', 10), day('b', '2026-05-05', 5), day('b', '2026-10-05', 99)]
   const t = computeTitles(input({ days, terms }))

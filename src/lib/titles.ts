@@ -15,10 +15,10 @@ export type DayRow = {
   final_chips: number | null
 }
 
-// 月間リング（closed：確定しているか、closed_on：確定した日、valid_to：月間王者の称号を使える最後の日＝翌月末）
+// 月間リング（closed：確定しているか、closed_on：確定した日、valid_to：月間王者の称号を使える最後の日＝翌月分が確定する前の日）
 export type RingInfo = { id: number; period: string; closed: boolean; closed_on: string; valid_to: string }
 
-// 半期（label：例「2026前期」、periods：含む年月、valid_to：半期王者の称号を使える最後の日＝次の半期の末）
+// 半期（label：例「2026前期」、periods：含む年月、valid_to：半期王者の称号を使える最後の日＝次の半期が確定する前の日）
 export type TermInfo = { term: string; label: string; periods: string[]; closed: boolean; closed_on: string; valid_to: string }
 
 // イベントの参加（place：順位。飛ぶまでは null。players：参加人数）
@@ -466,8 +466,8 @@ export const TITLE_CATALOG: CatalogItem[] = [
   ...ATTEND_STEPS.map((s) => ({ tab: 'attend' as const, key: `attend:${s.n}`, label: s.label, family: 'wappen' as const, look: s.look, icon: s.icon, cond: `${s.n}か月続けて、開催日すべてに出ます` })),
   { tab: 'attend', key: 'all-rounder', label: 'オールラウンダー', family: 'wappen', look: 'purple', icon: 'star', cond: '月間リング・イベント・1on1 のすべてに出ます' },
   ...RING_WIN_STEPS.map((s) => ({ tab: 'ring' as const, key: `ring-wins:${s.n}`, label: s.label, family: 'neon' as const, look: s.look, icon: 'crown', cond: `月間リングの確定1位 ${s.n}回` })),
-  { tab: 'limited', key: 'ring-king', prefix: true, label: '◯月リング 王者', family: 'sash', look: 'crimson', icon: 'crown', cond: '月間リングで1位（翌月の終わりまで使えます）' },
-  { tab: 'limited', key: 'term-king', prefix: true, label: '◯期 王者', family: 'sash', look: 'royal', icon: 'trophy', cond: '半期ランキングで1位（次の半期の終わりまで使えます）' },
+  { tab: 'limited', key: 'ring-king', prefix: true, label: '◯月リング 王者', family: 'sash', look: 'crimson', icon: 'crown', cond: '月間リングで1位（翌月分が確定するまで使えます）' },
+  { tab: 'limited', key: 'term-king', prefix: true, label: '◯期 王者', family: 'sash', look: 'royal', icon: 'trophy', cond: '半期ランキングで1位（次の半期が確定するまで使えます）' },
   { tab: 'fun', key: 'first-out', prefix: true, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ' },
   { tab: 'fun', key: 'zombie', label: 'ゾンビ', family: 'dot', look: 'zombie', icon: 'zombie', cond: '1日でリバイ5回以上' },
   { tab: 'fun', key: 'welcome-back', label: 'おかえり', family: 'dot', look: 'welcome-back', icon: 'welcome-back', cond: '60日以上あけて、月間リングに戻ってくる' },
