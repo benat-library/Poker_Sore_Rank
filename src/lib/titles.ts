@@ -125,6 +125,18 @@ export const PLATES = [
 
 export const NO_TITLE = 'none' // 「付けない」を選んだとき
 
+// 計算のしかた（称号の条件や期間など）を変えたら1つ増やす。本番に出すと、次に画面が開かれたときに全員分を自動で作り直す
+export const TITLE_LOGIC = 2
+
+// 作り直しの状態（title_state の1行）
+// version：記録が変わるたびに増える。built_version・built_logic・built_on：最後に作り直したときの version・TITLE_LOGIC・日付
+export type TitleState = { version: number; built_version: number; built_logic: number; built_on: string }
+
+// 作り直しが必要か。記録が変わったのに作り直せていない（途中で失敗した）、計算のしかたが変わった、最後の作り直しのあとに確定日（lastClosed）が来た、のどれか
+export function needsRebuild(state: TitleState, lastClosed: string): boolean {
+  return state.built_version !== state.version || state.built_logic !== TITLE_LOGIC || state.built_on < lastClosed
+}
+
 // 大会の称号の型（大会ごとに、作るときに選ぶ。どの型も優勝と準優勝の見た目を1組ずつ持つ）
 // family：札の描き方、key：大会に保存する値（rankings.title_look・tournaments.title_look）
 export const CUP_TYPES = [

@@ -1,7 +1,7 @@
 // 称号の判定のテスト（npm test で実行。node の型を外す機能でそのまま動かす）
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeTitles, pickShown, isRepdigit, isPlate, type DayRow, type TitleInput, type RingInfo } from '../src/lib/titles.ts'
+import { computeTitles, pickShown, isRepdigit, isPlate, needsRebuild, TITLE_LOGIC, type DayRow, type TitleInput, type RingInfo } from '../src/lib/titles.ts'
 
 // 1戦分の記録を作る（指定しなかった項目は、ふつうの値）
 function day(player: string, played_on: string, amount: number, extra: Partial<DayRow> = {}): DayRow {
@@ -300,4 +300,16 @@ test('大会の称号の型：選んだ型で付く。選んでいない・お�
   }))
   assert.deepEqual([tour.get('p1')![0].family, tour.get('p1')![0].look, tour.get('p1')![0].rank], ['vs', 'vs-red', 1])
   assert.deepEqual([tour.get('p2')![0].look, tour.get('p2')![0].rank], ['vs-red', 2])
+})
+
+test('作り直しが必要か：記録が変わった・計算のしかたが変わった・確定日が来た', () => {
+  const ok = { version: 5, built_version: 5, built_logic: TITLE_LOGIC, built_on: '2026-12-01' }
+  assert.equal(needsRebuild(ok, '2026-11-04'), false)
+  // 記録が変わったのに作り直せていない（作り直しが途中で失敗した）
+  assert.equal(needsRebuild({ ...ok, version: 6 }, '2026-11-04'), true)
+  // 計算のしかたを変えて本番に出した（足した列の初期値 0 も含む）
+  assert.equal(needsRebuild({ ...ok, built_logic: 0 }, '2026-11-04'), true)
+  // 最後の作り直しのあとに確定日が来た（当日に作り直していれば不要）
+  assert.equal(needsRebuild(ok, '2026-12-04'), true)
+  assert.equal(needsRebuild({ ...ok, built_on: '2026-12-04' }, '2026-12-04'), false)
 })
