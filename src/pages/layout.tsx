@@ -3,9 +3,10 @@ import type { LoginUser } from '../types'
 
 // c.render() に渡す追加情報（ページタイトルと、読み込むページ別スクリプト。複数可）
 // edit：管理者用の操作がその場にある画面。管理者には編集モードの切り替えボタンを出す
+// preload：画面の JS が最初に取りに行く API の結果（パス → 結果）。画面に埋め込んでおき、JS は通信を待たずに描く（common.js の api）
 declare module 'hono' {
   interface ContextRenderer {
-    (content: string | Promise<string>, props: { title: string; script?: string | string[]; edit?: boolean }): Response | Promise<Response>
+    (content: string | Promise<string>, props: { title: string; script?: string | string[]; edit?: boolean; preload?: Record<string, unknown> }): Response | Promise<Response>
   }
 }
 
@@ -92,7 +93,7 @@ const FONT_CSS ='https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght
 
 // 全ページ共通の外枠
 export const renderer = jsxRenderer(
-  ({ children, title, script, edit }) => (
+  ({ children, title, script, edit, preload }) => (
     <html lang="ja">
       <head>
         <meta charset="utf-8" />
@@ -119,6 +120,10 @@ export const renderer = jsxRenderer(
         </noscript>
         <link rel="stylesheet" href="/style.css" />
         <link rel="stylesheet" href="/titles.css" />
+        {/* 最初のデータ。「<」は \u003c にして、中身に </script> があっても埋め込みが途中で終わらないようにする */}
+        {preload && Object.keys(preload).length > 0 && (
+          <script type="application/json" id="preload" dangerouslySetInnerHTML={{ __html: JSON.stringify(preload).replace(/</g, '\\u003c') }}></script>
+        )}
         <script src="/common.js" defer></script>
         <script src="/titles.js" defer></script>
         {[script ?? []].flat().map((src) => (

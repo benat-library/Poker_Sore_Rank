@@ -35,7 +35,28 @@ async function request(method, path, body) {
 }
 
 // APIを呼び出し、結果のJSONを返す
+// サーバーが画面に埋め込んだ最初のデータ（パス → 結果。src/pages/layout.tsx の preload）
+// 同じパスの GET の1回目だけこれで済ませる。2回目からは（書き込みのあとの読み直しなど）いつもどおり取りに行く
+let preloaded = null;
+function takePreloaded(path) {
+  if (preloaded === null) {
+    try {
+      preloaded = JSON.parse(document.getElementById('preload')?.textContent || '{}');
+    } catch {
+      preloaded = {};
+    }
+  }
+  if (!Object.hasOwn(preloaded, path)) return undefined;
+  const data = preloaded[path];
+  delete preloaded[path];
+  return data;
+}
+
 async function api(method, path, body) {
+  if (method === 'GET') {
+    const data = takePreloaded(path);
+    if (data !== undefined) return data;
+  }
   const res = await request(method, path, body);
   const data = await res.json();
   // 記録を変える操作のあとは、手に入れた称号がないか確かめる（称号の設定・お知らせの操作は除く）

@@ -1,4 +1,4 @@
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import type { AppEnv } from './types'
 import { errorJson, parseId } from './lib/http'
 import rankings from './routes/rankings'
@@ -89,6 +89,24 @@ app.all('/api/*', (c) => errorJson(c, 404, 'APIが見つかりません'))
 // CSVエクスポート
 app.get('/ranking/:id/export', exportCsv)
 
+// 画面の JS が最初に取りに行く API を、サーバーの中で同じように呼んで、結果を画面に埋め込む（preload）
+// API そのものを呼ぶので、権限・エラーの扱い・中身は JS が取りに行ったときと同じ。うまくいかなかったものは埋め込まず、JS がいつもどおり取りに行く
+// 1回の画面表示で、ブラウザとサーバーの往復が1回で済む（空の枠が出てから中身が出る、の間がなくなる）
+async function preloadApis(c: Context<AppEnv>, paths: string[]) {
+  const out: Record<string, unknown> = {}
+  await Promise.all(
+    paths.map(async (path) => {
+      try {
+        const res = await app.fetch(new Request(new URL(path, c.req.url), { headers: c.req.raw.headers }), c.env, c.executionCtx)
+        if (res.ok) out[path] = await res.json()
+      } catch (e) {
+        console.error('最初のデータの埋め込みに失敗しました', path, e)
+      }
+    })
+  )
+  return out
+}
+
 // 画面
 // ホームは、一覧をサーバーで埋めて返す（空の画面が一瞬見えないように）
 app.get('/', async (c) => {
@@ -115,24 +133,33 @@ app.get('/ranking/:id', async (c) => {
   // イベントは順位で記録する別の画面にする
   const ranking = await c.env.DB.prepare('SELECT kind FROM rankings WHERE id = ?').bind(id).first<{ kind: string }>()
   if (ranking?.kind === 'event') return c.redirect(`/event/${id}`)
-  return c.render(<RankingPage id={id} />, { title: 'ランキング | ポーカー部', script: ['chart.js', 'ranking.js'], edit: true })
+  const preload = await preloadApis(c, [`/api/rankings/${id}/summary`, `/api/rankings/${id}/scores`])
+  return c.render(<RankingPage id={id} />, { title: 'ランキング | ポーカー部', script: ['chart.js', 'ranking.js'], edit: true, preload })
 })
-app.get('/ranking/:id/history', (c) => {
+app.get('/ranking/:id/history', async (c) => {
   const id = parseId(c.req.param('id'))
   if (id === null) return c.notFound()
-  return c.render(<HistoryPage id={id} />, { title: '入力履歴 | ポーカー部', script: 'history.js', edit: true })
+  const preload = await preloadApis(c, [`/api/rankings/${id}/summary`, `/api/rankings/${id}/scores`])
+  return c.render(<HistoryPage id={id} />, { title: '入力履歴 | ポーカー部', script: 'history.js', edit: true, preload })
 })
-app.get('/event/:id', (c) => {
+app.get('/event/:id', async (c) => {
   const id = parseId(c.req.param('id'))
   if (id === null) return c.notFound()
-  return c.render(<EventPage id={id} />, { title: 'イベント | ポーカー部', script: 'event.js', edit: true })
+  const preload = await preloadApis(c, [`/api/events/${id}`])
+  return c.render(<EventPage id={id} />, { title: 'イベント | ポーカー部', script: 'event.js', edit: true, preload })
 })
-app.get('/tournament/:id', (c) => {
+app.get('/tournament/:id', async (c) => {
   const id = parseId(c.req.param('id'))
   if (id === null) return c.notFound()
-  return c.render(<TournamentPage id={id} />, { title: 'トーナメント | ポーカー部', script: 'tournament.js', edit: true })
+  const preload = await preloadApis(c, [`/api/tournaments/${id}`])
+  return c.render(<TournamentPage id={id} />, { title: 'トーナメント | ポーカー部', script: 'tournament.js', edit: true, preload })
 })
-app.get('/half', (c) => c.render(<HalfPage />, { title: '半期ランキング | ポーカー部', script: 'half.js' }))
+// 半期は half.js と同じ形のパスにする（?term= があれば付ける）
+app.get('/half', async (c) => {
+  const term = c.req.query('term')
+  const preload = await preloadApis(c, [term ? `/api/stats/half?term=${encodeURIComponent(term)}` : '/api/stats/half'])
+  return c.render(<HalfPage />, { title: '半期ランキング | ポーカー部', script: 'half.js', preload })
+})
 app.get('/guide', (c) => c.render(<GuidePage />, { title: '使い方 | ポーカー部' }))
 // 管理者ページ（管理者以外はホームへ戻す）
 app.get('/admin', (c) => {
