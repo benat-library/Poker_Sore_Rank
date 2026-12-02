@@ -859,7 +859,7 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 /* マイページのアイコン（深緑の丸に白い人の形） */
 .home-icon-me { background: var(--primary); color: #fff; }
 /* 称号のアイコン（紺の丸に金の勲章。半期王者のたすきと同じ紺と金） */
-.home-icon-title { background: linear-gradient(145deg, #2a4a8a, #14254d); color: var(--bk-gold); border: 2px solid var(--bk-gold); }
+.home-icon-title { --title-icon-star: #1c3366; background: linear-gradient(145deg, #2a4a8a, #14254d); color: var(--bk-gold); border: 2px solid var(--bk-gold); }
 
 /* 手元だけのテストログイン（本番には出ない） */
 .dev-login { margin: 0; padding: 10px 12px; border: 2px dashed #d97706; border-radius: 10px; background: #fffbeb; }
