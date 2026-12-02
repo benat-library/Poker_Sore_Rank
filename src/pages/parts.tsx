@@ -47,6 +47,14 @@ export const IconHalf = () => (
     <path d="M3 21h18M5 21v-6h4v6M10 21V9h4v12M15 21v-9h4v9M12 3l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 5.3l2-.3z" />
   </Svg>
 )
+// 勲章のリボン（称号・ネームプレート・レベル）
+export const IconTitle = () => (
+  <Svg>
+    <circle cx="12" cy="9" r="6" />
+    <path d="M12 5.6l1.05 2.15 2.35.35-1.7 1.65.4 2.35L12 11l-2.1 1.1.4-2.35-1.7-1.65 2.35-.35z" fill="currentColor" stroke="none" />
+    <path d="M8.5 14 7 22l5-2.6 5 2.6-1.5-8" />
+  </Svg>
+)
 // 人（マイページ）
 export const IconMe = () => (
   <Svg>

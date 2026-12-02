@@ -1,7 +1,7 @@
 import { REBUY_CHIPS, START_CHIPS } from '../lib/rules'
 import { GRACE_DAYS } from '../lib/period'
 import { EXP_RULES, needFor } from '../lib/level'
-import { IconEvent, IconHalf, IconMe, IconRing, IconTournament } from './parts'
+import { IconEvent, IconHalf, IconMe, IconRing, IconTitle, IconTournament } from './parts'
 
 // タップで開閉する項目（見出しだけ並べて、ページが長く見えないようにする）
 export const Item = ({ title, children }: { title: string; children: any }) => (
@@ -53,7 +53,7 @@ export const GuidePage = () => (
         <Feature kind="me" title="マイページ" icon={<IconMe />}>
           月間リング・イベント・トーナメントの成績（1位の回数、平均順位、勝率など）を、まとめて見られます。
         </Feature>
-        <Feature kind="me" title="称号・ネームプレート・レベル" icon={<IconMe />}>
+        <Feature kind="title" title="称号・ネームプレート・レベル" icon={<IconTitle />}>
           記録に応じて称号がもらえ、名前の上に付けられます。名前の行の背景の色（ネームプレート）も選べます。マイページのいちばん上には、経験値（EXP）で上がるレベルが出ます。
         </Feature>
       </ul>
