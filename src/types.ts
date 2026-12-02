@@ -14,6 +14,8 @@ export type Bindings = {
   DISCORD_CLIENT_SECRET: string
   // 手元だけのテストログイン（.dev.vars に DEV_LOGIN=1 と書いたときだけ。本番には絶対に設定しない）
   DEV_LOGIN?: string
+  // デプロイごとに変わる版の情報（wrangler.toml の [version_metadata]）。JS・CSS・ロゴの URL に付けて、デプロイしたら新しいファイルを読ませる
+  CF_VERSION_METADATA?: { id: string }
 }
 
 // ログイン中の部員

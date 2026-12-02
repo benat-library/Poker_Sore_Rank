@@ -1,0 +1,9 @@
+# JS・CSS・ロゴは、ブラウザに長く残して使い回す（毎回サーバーに確かめに行かないので、画面がすぐ動く）
+# 画面は必ず ?v=（デプロイごとに変わる）を付けて読むので、デプロイすれば新しいファイルが読まれる（src/pages/layout.tsx の useAsset）
+# ここに足すファイルは、画面から ?v= 付きで読んでいるものだけにすること（付けずに読むと、古いままになる）
+/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/*.css
+  Cache-Control: public, max-age=31536000, immutable
+/logo.png
+  Cache-Control: public, max-age=31536000, immutable
