@@ -69,6 +69,10 @@
 <symbol id="tt-f-bolt" viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6L9 22l10-12.5h-6.2z"/></symbol>
 <symbol id="tt-f-flame" viewBox="0 0 24 24"><path d="M12 1c.6 3.2 3.2 4.6 4.6 7.2.8-1 .9-2.2.8-3.4C19.6 7 21 9.8 21 13a9 9 0 0 1-18 0c0-3.4 1.8-6 4-7.6-.2 1.6.3 3 1.3 4C8.6 6 10.4 3.6 12 1z"/></symbol>
 <symbol id="tt-f-stars" viewBox="0 0 24 24"><path d="M12 2l2 4.2 4.5.6-3.3 3.1.8 4.5L12 12.2l-4 2.2.8-4.5L5.5 6.8l4.5-.6zM5 13l1.2 2.5 2.7.4-2 1.9.5 2.7L5 19.2l-2.4 1.3.5-2.7-2-1.9 2.7-.4zM19 13l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z"/></symbol>
+<linearGradient id="tt-g-tin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6d0c0"/><stop offset=".5" stop-color="#8f897a"/><stop offset=".8" stop-color="#5e594f"/><stop offset="1" stop-color="#a39c8b"/></linearGradient>
+<linearGradient id="tt-g-mud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8955f"/><stop offset=".5" stop-color="#7a5c36"/><stop offset="1" stop-color="#4a3620"/></linearGradient>
+<symbol id="tt-f-chartdown" viewBox="0 0 24 24"><path d="M3 20h18v1.6H3zM5 9h3v10H5zM10.5 12h3v7h-3zM16 15.5h3v3.5h-3zM3.6 4.6l1-1.2 5.4 4.6 4-2 4.3 3.7.5-2 1.3 4.8-4.8-1.1 1.9-.9-3.5-3-4 2z"/></symbol>
+<symbol id="tt-f-rowboat" viewBox="0 1.8 24 24"><path fill-rule="evenodd" d="M1.2 11.2 22.8 9.2c-.9 4.4-3 8.6-6.1 9.2H7.1c-2.6 0-4.7-3.1-5.9-7.2zM3.4 13.4l17.6-1.3-.4 1.1-16.8 1.2zM5 16.1l14.4-.9-.6 1-13 .8z"/></symbol>
 <symbol id="tt-f-chart" viewBox="0 0 24 24"><path d="M3 20h18v1.6H3zM5 14h3v5H5zM10.5 11h3v8h-3zM16 8h3v11h-3zM3.6 11.2 9 6.8l4 2 6.3-5.3 1 1.2-7 5.9-4-2-4.6 3.7z"/></symbol>
 <symbol id="tt-f-stack" viewBox="0 0 24 24"><path d="M4 17v2c0 1.7 3.6 3 8 3s8-1.3 8-3v-2c0 1.7-3.6 3-8 3s-8-1.3-8-3zM4 12v2c0 1.7 3.6 3 8 3s8-1.3 8-3v-2c0 1.7-3.6 3-8 3s-8-1.3-8-3zM12 4c4.4 0 8 1.3 8 3v2c0 1.7-3.6 3-8 3s-8-1.3-8-3V7c0-1.7 3.6-3 8-3z"/></symbol>
 <symbol id="tt-f-coin" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0zM4.2 12a7.8 7.8 0 1 0 15.6 0a7.8 7.8 0 1 0-15.6 0zM8 6.5h2.2l1.8 3.3 1.8-3.3H16l-2.5 4.3h2v1.6h-2.4v1h2.4V15h-2.4v2.5h-2.2V15H8.5v-1.6h2.4v-1H8.5v-1.6h2z"/></symbol>
@@ -112,6 +116,8 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   // 色の名前は英小文字・数字・- だけを使う（クラス名に入れるため）
   const safe = (s) => String(s ?? '').replace(/[^a-z0-9-]/g, '');
+  // 華やかリボンのダメ版の色（titles.css の .tt-rd-dame）
+  const DAME = new Set(['bolo', 'doro']);
   const icon = (name) => `<svg aria-hidden="true"><use href="#tt-f-${safe(name)}"/></svg>`;
 
   // 型ごとの札の HTML
@@ -128,6 +134,12 @@
       case 'wa':
         return `<span class="tt-tw tt-w-${look}"><span class="tt-tw-seal"><span class="tt-c">${esc(t.seal)}</span></span><span class="tt-c tt-tw-txt">${L}</span></span>`;
       case 'ribbon':
+        if (DAME.has(look)) {
+          // ダメ版（ボロ株・泥船）：文字を1字ずつ分けて、右へ行くほど沈める。泥船は泥はね・泥水・泡を重ねる
+          const sink = [...String(t.label ?? '')].map((ch, i) => `<span class="tt-sk" style="--i:${i}">${esc(ch)}</span>`).join('');
+          const mud = look === 'doro' ? '<span class="tt-dm-mud"></span><span class="tt-dm-water"></span><span class="tt-dm-bubbles"></span>' : '';
+          return `<span class="tt-rd tt-rd-dame tt-rd-${look}"><span class="tt-rd-ico">${icon(t.icon)}</span><span class="tt-rd-swoosh"></span><span class="tt-c tt-rd-txt" data-t="${L}">${sink}</span>${mud}</span>`;
+        }
         return `<span class="tt-rd tt-rd-${look}"><span class="tt-rd-ico">${icon(t.icon)}</span><span class="tt-rd-swoosh"></span><span class="tt-c tt-rd-txt">${L}</span></span>`;
       case 'prism':
         return `<span class="tt-rx tt-x-${look}"><span class="tt-rx-in"><span class="tt-rx-gem">${icon(t.icon)}</span><span class="tt-c tt-t" data-t="${L}">${L}</span></span></span>`;

@@ -64,6 +64,39 @@
 .tt-rd-emerald { --c1: #0f3a2c; --c2: #2c8160; --glow: rgba(90,230,170,.3); }
 .tt-rd-rose { --c1: #5b1f3d; --c2: #b8577d; --glow: rgba(255,140,190,.35); }
 
+/* ========== 華やかリボンのダメ版（ボロ株・泥船：安定株・不沈艦の逆） ========== */
+/* 形は華やかリボンのまま。金のふち・つや・にじむ光をやめて、くすんだ色と錆びたブリキのふちにする。札ごと少し傾け、文字は右へ行くほど沈む */
+.tt-rd-dame { transform: rotate(var(--tilt, 1.5deg)); }
+.tt-rd-dame::before { background: linear-gradient(100deg, var(--c1), var(--c2) 55%, var(--c1)) padding-box, linear-gradient(180deg, #b5ae9c, #7a7466 45%, #4f4a42 70%, #9a9384) border-box;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.55), 0 2px 3px rgba(0,0,0,.45); }
+/* 右上の飾り線は、上に跳ねずに下へ垂れる */
+.tt-rd-dame::after { top: auto; bottom: -7px; left: 55%; right: -4px; height: 60%; border: 1.5px solid rgba(170,162,145,.5); border-left-color: transparent; border-top-color: transparent; border-radius: 0 0 30px 0; }
+.tt-rd-dame .tt-rd-swoosh { border-color: rgba(170,162,145,.35); border-top-color: transparent; border-right-color: transparent; }
+.tt-rd-dame .tt-rd-ico { z-index: 2; transform: translateY(-50%) rotate(var(--ico-rot, 0deg)); }
+.tt-rd-dame .tt-rd-ico svg { fill: url(#tt-g-tin); filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.tt-rd-dame .tt-rd-txt { position: relative; z-index: 1; color: #ddd6c6; text-shadow: 0 1px 0 rgba(0,0,0,.7), 0 0 3px rgba(0,0,0,.45); }
+.tt-sk { display: inline-block; transform: translateY(calc((var(--i) - 1) * var(--sink, 1.2px))) rotate(calc(var(--i) * var(--lean, 0deg))); }
+.tt-rd-bolo { --c1: #36321f; --c2: #6a6342; --sink: 1.3px; --lean: 3deg; --ico-rot: -12deg; --tilt: 1.8deg; }
+/* 泥船：茶色い地に泥はね、下半分は泥水（文字は泥水の後ろに沈む）。小舟は大きめにして泥の色で塗り、泥水より前に出す */
+.tt-rd-doro { --c1: #2c2217; --c2: #5e4a2e; --sink: 1.8px; --ico-rot: 12deg; --tilt: -1.2deg; padding-left: calc(var(--h) * 1.6); }
+.tt-rd-doro .tt-rd-ico { width: calc(var(--h) * 1.55); height: calc(var(--h) * 1.55); }
+.tt-rd-doro .tt-rd-ico svg { fill: url(#tt-g-mud); filter: drop-shadow(0 1px 0 rgba(255,230,180,.25)) drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+.tt-rd-doro .tt-rd-txt { color: #e0cfa8; }
+.tt-dm-mud { position: absolute; inset: 2px; z-index: 0; pointer-events: none; border-radius: 22px 30px 24px 34px / 18px 20px 16px 22px;
+  background:
+    radial-gradient(ellipse 10px 5px at 32% 16%, #6b5132 60%, transparent 68%),
+    radial-gradient(circle 2px at 40% 34%, #6b5132 70%, transparent 80%),
+    radial-gradient(circle 1.4px at 27% 32%, #6b5132 70%, transparent 80%),
+    radial-gradient(ellipse 8px 4px at 74% 12%, #74583a 60%, transparent 68%),
+    radial-gradient(circle 1.8px at 82% 30%, #74583a 70%, transparent 80%),
+    radial-gradient(ellipse 5px 3px at 56% 8%, #5a4329 60%, transparent 70%),
+    linear-gradient(90deg, transparent 31%, #6b5132 31% 32.5%, transparent 32.5%) 0 0 / 100% 38% no-repeat; }
+.tt-dm-water { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 46%; z-index: 1; pointer-events: none; border-radius: 0 0 32px 22px / 0 0 20px 16px;
+  background: linear-gradient(180deg, rgba(128,100,58,.8), rgba(60,44,24,.94));
+  -webkit-mask: radial-gradient(circle 4px at 50% 0, #0000 96%, #000) 0 0 / 10px 100% repeat-x; mask: radial-gradient(circle 4px at 50% 0, #0000 96%, #000) 0 0 / 10px 100% repeat-x; }
+.tt-dm-bubbles { position: absolute; right: 14%; top: calc(var(--h) * -.5); width: 22px; height: calc(var(--h) * .5); pointer-events: none;
+  background: radial-gradient(circle 3px at 5px 80%, transparent 55%, rgba(205,180,135,.85) 62%, transparent 78%), radial-gradient(circle 2.2px at 14px 45%, transparent 50%, rgba(205,180,135,.75) 60%, transparent 78%), radial-gradient(circle 1.6px at 8px 12%, transparent 45%, rgba(205,180,135,.65) 58%, transparent 80%); }
+
 /* ========== プリズム（特別な3つ） ========== */
 @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .tt-rx { --h: 44px; display: inline-flex; height: var(--h); padding: 2.5px; border-radius: 10px;
@@ -278,6 +311,8 @@
 .tt-small .tt-tm { --h: 26px; }
 .tt-small .tt-tw { --h: 26px; }
 .tt-small .tt-rd { --h: 26px; }
+/* 小さいときは泡を出さない（上の行にはみ出すため） */
+.tt-small .tt-dm-bubbles { display: none; }
 .tt-small .tt-rx { --h: 28px; padding: 2px; }
 .tt-small .tt-rw { --h: 28px; padding: 3px; }
 .tt-small .tt-rn { --h: 26px; border-width: 1.5px; }

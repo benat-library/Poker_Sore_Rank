@@ -126,7 +126,7 @@ export const PLATES = [
 export const NO_TITLE = 'none' // 「付けない」を選んだとき
 
 // 計算のしかた（称号の条件や期間など）を変えたら1つ増やす。本番に出すと、次に画面が開かれたときに全員分を自動で作り直す
-export const TITLE_LOGIC = 2
+export const TITLE_LOGIC = 3
 
 // 作り直しの状態（title_state の1行）
 // version：記録が変わるたびに増える。built_version・built_logic・built_on：最後に作り直したときの version・TITLE_LOGIC・日付
@@ -276,6 +276,9 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
       ['triple', 'トリプルアップ', 'emerald', 'stack', `リバイなしで、最終チップ ${input.startChips * 3} 以上`, 53, first((g) => g.rebuys === 0 && g.final_chips !== null && g.final_chips >= input.startChips * 3)],
       ['three-wins', '三連勝', 'navy', 'stars', '出た戦で3回続けて1位', 56, streakReached(list.map((g) => ({ ok: g.rank === 1, on: g.played_on })), 3)],
       ['steady', '安定株', 'teal', 'chart', '出た戦で5回続けてプラス', 50, streakReached(list.map((g) => ({ ok: g.amount > 0, on: g.played_on })), 5)],
+      // 安定株・不沈艦の逆（くすんだダメ版のリボン）。0 はマイナスに数えない
+      ['bolo', 'ボロ株', 'bolo', 'chartdown', '出た戦で5回続けてマイナス', 48, streakReached(list.map((g) => ({ ok: g.amount < 0, on: g.played_on })), 5)],
+      ['mudboat', '泥船', 'doro', 'rowboat', '出た戦で10回続けてマイナス', 57, streakReached(list.map((g) => ({ ok: g.amount < 0, on: g.played_on })), 10)],
     ]
     for (const [key, label, look, icon, cond, weight, on] of feats) {
       if (on) add(player, { key, label, family: 'ribbon', look, icon, cond, weight, on })
@@ -472,6 +475,8 @@ export const TITLE_CATALOG: CatalogItem[] = [
   { tab: 'feat', key: 'triple', label: 'トリプルアップ', family: 'ribbon', look: 'emerald', icon: 'stack', cond: 'リバイなしで、最終チップ 600 以上' },
   { tab: 'feat', key: 'three-wins', label: '三連勝', family: 'ribbon', look: 'navy', icon: 'stars', cond: '出た戦で3回続けて1位' },
   { tab: 'feat', key: 'steady', label: '安定株', family: 'ribbon', look: 'teal', icon: 'chart', cond: '出た戦で5回続けてプラス' },
+  { tab: 'feat', key: 'bolo', label: 'ボロ株', family: 'ribbon', look: 'bolo', icon: 'chartdown', cond: '出た戦で5回続けてマイナス' },
+  { tab: 'feat', key: 'mudboat', label: '泥船', family: 'ribbon', look: 'doro', icon: 'rowboat', cond: '出た戦で10回続けてマイナス' },
   ...TOTAL_PLUS.map((s) => ({ tab: 'feat' as const, key: s.key, label: s.label, family: s.family, look: s.look, icon: s.icon, cond: `通算 Score +${s.n.toLocaleString('en-US')}`, secret: s.family === 'prism' })),
   ...TOTAL_MINUS.map((s) => ({ tab: 'feat' as const, key: s.key, label: s.label, family: s.family, look: s.look, icon: s.icon, cond: `通算 Score −${s.n.toLocaleString('en-US')}`, secret: s.family === 'prism' })),
   { tab: 'feat', key: 'unsinkable', label: '不沈艦', family: 'prism', look: 'ice', icon: 'anchor', cond: '出た戦で10回続けてプラス', secret: true },

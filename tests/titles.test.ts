@@ -79,6 +79,19 @@ test('安定株は5回、不沈艦は10回続けてプラス。0 はプラスに
   assert.ok(!keys(b, 'a').includes('unsinkable'))
 })
 
+test('ボロ株は5回、泥船は10回続けてマイナス。0 はマイナスに数えない', () => {
+  const ten = dates(10).map((d) => day('a', d, -10))
+  const t = computeTitles(input({ days: ten }))
+  assert.ok(keys(t, 'a').includes('bolo'))
+  assert.ok(keys(t, 'a').includes('mudboat'))
+  const broken = dates(10).map((d, i) => day('a', d, i === 5 ? 0 : -10))
+  const b = computeTitles(input({ days: broken }))
+  assert.ok(keys(b, 'a').includes('bolo'))
+  assert.ok(!keys(b, 'a').includes('mudboat'))
+  const four = dates(4).map((d) => day('a', d, -10))
+  assert.ok(!keys(computeTitles(input({ days: four })), 'a').includes('bolo'))
+})
+
 test('通算 Score：+1000 で成金、+3000 で大富豪。一度届いたら、合計が戻っても残る', () => {
   const [d1, d2] = dates(2)
   assert.deepEqual(keys(computeTitles(input({ days: [day('a', d1, 999)] })), 'a').filter((k) => k === 'rich'), [])
