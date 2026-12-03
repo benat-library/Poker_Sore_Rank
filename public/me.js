@@ -28,6 +28,15 @@ async function loadStats() {
   }
 }
 filterEl.addEventListener('change', loadStats);
+
+// 月間リングごとの順位：カードを押すと、1戦ごとの表を開く・閉じる（成績の部分は差し替わるので、外側で受ける）
+bodyEl.addEventListener('click', (e) => {
+  const head = e.target.closest('.ring-games-head');
+  if (!head) return;
+  const open = head.getAttribute('aria-expanded') !== 'true';
+  head.setAttribute('aria-expanded', String(open));
+  document.getElementById(head.getAttribute('aria-controls')).hidden = !open;
+});
 // 編集モードをオフにしたら自分の成績に戻す
 document.addEventListener('adminmodechange', () => {
   if (!isAdminMode() && filterEl.value !== me.id) {

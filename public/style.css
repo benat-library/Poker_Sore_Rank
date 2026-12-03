@@ -293,6 +293,33 @@ input[type="date"]::-webkit-date-and-time-value, input[type="month"]::-webkit-da
 
 /* マイページの月間リング一覧 */
 .ring-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+/* マイページ：月間リングごとの順位。カードを押すと1戦ごとの表が開き、下には1戦ごとの棒グラフをいつも出す */
+.ring-games-head { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 10px; width: 100%; padding: 14px 14px 10px 16px; cursor: pointer; }
+.ring-games-head:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; border-radius: 12px; }
+.ring-games-main { display: grid; min-width: 0; }
+.ring-games-main .list-title, .ring-games-main .list-meta { display: block; }
+.ring-games-chev { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--muted); transition: transform .2s; }
+.ring-games-chev svg { width: 12px; height: 12px; }
+.ring-games-head[aria-expanded="true"] .ring-games-chev { transform: rotate(180deg); }
+.ring-games-bars { grid-column: 1 / -1; display: block; width: 100%; height: 44px; margin-top: 4px; }
+.ring-games-zero { stroke: #cfd4da; stroke-width: 1; }
+.ring-games-bars .bar-plus { fill: #22a05a; }
+.ring-games-bars .bar-minus { fill: #e0464b; }
+.ring-games-bars .bar-first { fill: var(--gold); }
+.ring-games-detail { width: 100%; border-top: 1px solid var(--line); padding: 4px 14px 12px; }
+.ring-games-table { width: 100%; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.ring-games-table th { font-size: .72rem; font-weight: bold; color: var(--muted); text-align: right; padding: 8px 4px 4px; }
+.ring-games-table th:first-child, .ring-games-table td:first-child { text-align: left; }
+.ring-games-table td { text-align: right; padding: 7px 4px; border-top: 1px solid var(--line); white-space: nowrap; }
+.ring-games-table td.dim { color: var(--muted); }
+.ring-games-rank small { color: var(--muted); font-size: .72rem; }
+.ring-games-rank.first b { color: #a87400; }
+.ring-games-rank.first b::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); margin-right: 4px; vertical-align: 1px; }
+.ring-games-score { font-weight: bold; }
+.ring-games-link { display: block; margin-top: 8px; text-align: right; font-size: .82rem; font-weight: bold; color: var(--primary); text-decoration: none; }
+.ring-games-link:hover { text-decoration: underline; }
+#ring-list .list-item { flex-direction: column; gap: 0; }
+@media (prefers-reduced-motion: reduce) { .ring-games-chev { transition: none; } }
 
 /* 日付と曜日 */
 .date-row { display: flex; align-items: center; gap: 8px; }
@@ -892,6 +919,8 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 
 /* マイページ：称号とネームプレートの設定 */
 .tt-settings { display: grid; gap: 10px; margin-bottom: 12px; }
+/* 見出しのすぐ下に来る最初のカードは、ほかの見出しの下と同じだけ空ける */
+.me-section + .tt-settings { margin-top: 16px; }
 .tt-settings-title { margin: 0; font-size: 1rem; }
 .tt-choices { display: grid; gap: 8px; }
 .tt-choice {

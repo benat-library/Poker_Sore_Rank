@@ -2,7 +2,7 @@
 // 管理者が「表示する人」を切り替えたときは、成績の部分（MeBody）だけをサーバーで作り直して差し替える（/me/stats。URLは変わらない）
 // 一覧の半期ごとの切り替え（‹ 期間 ›）は me.js（common.js の setupTermSwitches）が見せる・隠すで行う。見た目を作るのはこのファイルだけ
 import { amountClass, formatAmount, formatDay } from '../lib/format'
-import type { PlayerStats } from '../routes/stats'
+import type { PlayerStats, RingGame } from '../routes/stats'
 import { RingBadge, TermSwitch, termOfDate } from './parts'
 import { PLATES, TITLE_CATALOG, TITLE_TABS, catalogOf, plateClass, type CatalogItem, type Title } from '../lib/titles'
 
@@ -43,7 +43,6 @@ const TitleSettings = ({ data }: { data: PlayerStats }) => {
   return (
     <section id="title-settings">
       <h2 class="me-section">称号とネームプレート</h2>
-      <p class="note me-section-note">名前の上に出す称号と、名前の行の背景の色を選べます。称号は選んだときだけ出ます</p>
 
       <div class="card tt-settings">
         <h3 class="tt-settings-title">称号</h3>
@@ -128,6 +127,51 @@ const percent = (part: number, whole: number) => (whole ? String(Math.round((par
 // 平均（小数1桁の数字だけ）。値がなければ「-」
 const avg = (value: number | null | undefined) => (value === null || value === undefined ? '-' : value.toFixed(1))
 
+// 月間リングの1戦ごとの棒グラフ（左から古い順。プラスは緑で上、マイナスは赤で下。その日の1位は金の点）
+const GameBars = ({ games, scale }: { games: RingGame[]; scale: number }) => {
+  const width = 300
+  const mid = 24
+  const tall = 18
+  const step = Math.min(20, width / Math.max(games.length, 1))
+  const bar = step * 0.7
+  return (
+    <svg class="ring-games-bars" viewBox={`0 0 ${width} 44`} preserveAspectRatio="xMinYMid meet" role="img" aria-label="1戦ごとの Score">
+      <line class="ring-games-zero" x1="0" x2={String(width)} y1={String(mid)} y2={String(mid)} />
+      {games.map((game, i) => {
+        const h = Math.max(2, (Math.abs(game.amount) / scale) * tall)
+        const x = i * step
+        const y = game.amount >= 0 ? mid - h : mid
+        return (
+          <>
+            <rect class={game.amount >= 0 ? 'bar-plus' : 'bar-minus'} x={x.toFixed(1)} y={y.toFixed(1)} width={bar.toFixed(1)} height={h.toFixed(1)} rx="1.5" />
+            {game.rank === 1 && <circle class="bar-first" cx={(x + bar / 2).toFixed(1)} cy={(y - 4).toFixed(1)} r="2.6" />}
+          </>
+        )
+      })}
+    </svg>
+  )
+}
+
+// 月間リングの1戦ごとの表（日付・その日の順位と人数・Score・リバイ・最終チップ。分からない値は「—」）
+const GameTable = ({ games }: { games: RingGame[] }) => (
+  <table class="ring-games-table">
+    <thead>
+      <tr><th>日付</th><th>順位</th><th>Score</th><th>リバイ</th><th>最終チップ</th></tr>
+    </thead>
+    <tbody>
+      {games.map((game) => (
+        <tr>
+          <td>{game.played_on.slice(5).replace('-', '/')}</td>
+          <td class={`ring-games-rank${game.rank === 1 ? ' first' : ''}`}><b>{game.rank}位</b><small> / {game.players}人</small></td>
+          <td class={`ring-games-score ${amountClass(game.amount)}`}>{formatAmount(game.amount)}</td>
+          <td class={game.rebuys === null ? 'dim' : ''}>{game.rebuys === null ? '—' : game.rebuys}</td>
+          <td class={game.final_chips === null ? 'dim' : ''}>{game.final_chips === null ? '—' : game.final_chips}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)
+
 // 選んだ人の成績（名前・印と、記録がある欄だけ）
 export const MeBody = ({ data }: { data: PlayerStats }) => {
   const g = data.games
@@ -142,6 +186,12 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
     return { terms, latest: terms[terms.length - 1] ?? '' }
   }
   const ringT = termsOf(data.ring_list.map((r) => r.period))
+  // 棒グラフの目盛り：同じ半期のリングどうしでそろえる（その半期でいちばん大きい勝ち負けの幅）
+  const ringScale = new Map<string, number>()
+  for (const ring of data.ring_list) {
+    const term = termOfDate(ring.period)
+    for (const game of ring.games) ringScale.set(term, Math.max(ringScale.get(term) ?? 1, Math.abs(game.amount)))
+  }
   const evT = termsOf(ev.list.map((e) => e.date))
   const tmT = termsOf(tm.list.map((t) => t.date))
   return (
@@ -232,18 +282,27 @@ export const MeBody = ({ data }: { data: PlayerStats }) => {
           <ul id="ring-list" class="list term-list">
             {data.ring_list.map((ring) => (
               <li class="card list-item" data-term={termOfDate(ring.period)} hidden={termOfDate(ring.period) !== ringT.latest}>
-                <a class="list-link ring-row" href={`/ranking/${ring.id}`}>
-                  <div>
-                    <div class="list-title">
+                {/* 押すと、1戦ごとの表が開く。下の棒グラフはいつも出す */}
+                <button type="button" class="ring-games-head" aria-expanded="false" aria-controls={`ring-games-${ring.id}`}>
+                  <span class="ring-games-main">
+                    <span class="list-title">
                       <RingBadge status={ring.status} />
                       {ring.name}
-                    </div>
-                    <div class="list-meta">
+                    </span>
+                    <span class="list-meta">
                       {`${ring.status === 'closed' ? '' : '暫定 '}${ring.rank}位 / ${ring.players}人 ・ ${ring.days}戦`}
-                    </div>
-                  </div>
-                  <div class={`history-amount ${amountClass(ring.total)}`}>{formatAmount(ring.total)}</div>
-                </a>
+                    </span>
+                  </span>
+                  <span class={`history-amount ${amountClass(ring.total)}`}>{formatAmount(ring.total)}</span>
+                  <span class="ring-games-chev" aria-hidden="true">
+                    <svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </span>
+                  <GameBars games={ring.games} scale={ringScale.get(termOfDate(ring.period)) ?? 1} />
+                </button>
+                <div id={`ring-games-${ring.id}`} class="ring-games-detail" hidden>
+                  <GameTable games={ring.games} />
+                  <a class="ring-games-link" href={`/ranking/${ring.id}`}>このリングの順位表を見る →</a>
+                </div>
               </li>
             ))}
           </ul>

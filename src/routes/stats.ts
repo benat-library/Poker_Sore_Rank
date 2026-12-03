@@ -49,6 +49,9 @@ stats.get('/player', async (c) => {
 
 export type PlayerStats = Awaited<ReturnType<typeof playerStats>>
 
+// 月間リングの1戦（その日の順位と人数・Score。Rebuy と最終チップは分からなければ null）
+export type RingGame = { played_on: string; rank: number; players: number; amount: number; rebuys: number | null; final_chips: number | null }
+
 // 1人分の通算成績を集める（マイページの画面をサーバーで作るときにも使う。見てよい人かどうかは呼ぶ側で確認する）
 export async function playerStats(db: D1Database, player: string, user: LoginUser) {
   const today = todayJst()
@@ -58,9 +61,11 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
   // 索引 idx_scores_player（PLAYER_KEY の式）と idx_scores_ranking_day を使う（migration 0014）
 
   // 1戦（月間リングの各日）ごとの成績。同じ日のScoreで順位を付け、同点は同順位
-  const games = db.prepare(
-    `WITH mine AS (${MY_DAYS}), daily AS (
-       SELECT s.ranking_id, s.played_on, ${PLAYER_KEY} AS player_key, SUM(s.amount) AS amount
+  // 同じ日に複数行あれば合計。Rebuy は全行に入っているときだけ、最終チップは1行のときだけ使う（称号の判定と同じ）
+  const rankedDays = `WITH mine AS (${MY_DAYS}), daily AS (
+       SELECT s.ranking_id, s.played_on, ${PLAYER_KEY} AS player_key, SUM(s.amount) AS amount,
+         CASE WHEN COUNT(s.rebuys) = COUNT(*) THEN SUM(s.rebuys) END AS rebuys,
+         CASE WHEN COUNT(*) = 1 THEN MAX(s.final_chips) END AS final_chips
        FROM mine m JOIN scores s ON s.ranking_id = m.ranking_id AND s.played_on = m.played_on
        WHERE s.deleted_at IS NULL
        GROUP BY s.ranking_id, s.played_on, player_key
@@ -69,7 +74,9 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
          RANK() OVER (PARTITION BY ranking_id, played_on ORDER BY amount DESC) AS rank,
          COUNT(*) OVER (PARTITION BY ranking_id, played_on) AS players
        FROM daily
-     )
+     )`
+  const games = db.prepare(
+    `${rankedDays}
      SELECT COUNT(*) AS count,
        COALESCE(SUM(rank = 1), 0) AS firsts,
        COALESCE(SUM(rank = 2), 0) AS seconds,
@@ -84,6 +91,13 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
        COALESCE(SUM(amount > 0), 0) AS wins,
        COALESCE(SUM(amount < 0), 0) AS losses
      FROM ranked WHERE player_key = ?1`
+  ).bind(player)
+  // 1戦ごとの記録の一覧（マイページで、リングごとの棒グラフと表にする）
+  const gameList = db.prepare(
+    `${rankedDays}
+     SELECT ranking_id, played_on, rank, players, amount, rebuys, final_chips
+     FROM ranked WHERE player_key = ?1
+     ORDER BY played_on`
   ).bind(player)
 
   // 月間リングごとの成績（確定・暫定の両方。集計は確定分だけにする）
@@ -143,14 +157,20 @@ export async function playerStats(db: D1Database, player: string, user: LoginUse
   // 競技ポーカー部のロールを持っているか（ひも付いていない過去の記録の名前は、該当なし）
   const member = db.prepare('SELECT is_club_member, is_admin FROM users WHERE discord_id = ?').bind(player)
 
-  const [[gameRows, ringRows, nameRows, memberRows, eventRows, entryRows, matchRows], titles] = await Promise.all([
-    db.batch([games, rings, name, member, events, entries, matches]),
+  const [[gameRows, ringRows, nameRows, memberRows, eventRows, entryRows, matchRows, gameListRows], titles] = await Promise.all([
+    db.batch([games, rings, name, member, events, entries, matches, gameList]),
     loadPlayerTitles(db, player, today),
   ])
   const g = gameRows.results[0] as Record<string, number | null>
+  // リングごとの1戦の一覧（日付の古い順）
+  const gamesByRing = new Map<number, RingGame[]>()
+  for (const row of gameListRows.results as (RingGame & { ranking_id: number })[]) {
+    const { ranking_id, ...game } = row
+    gamesByRing.set(ranking_id, [...(gamesByRing.get(ranking_id) ?? []), game])
+  }
   const ringList = (
     ringRows.results as { id: number; name: string; kind: string; period: string; rank: number; players: number; total: number; days: number }[]
-  ).map((r) => ({ ...r, status: statusOf(r, today) }))
+  ).map((r) => ({ ...r, status: statusOf(r, today), games: gamesByRing.get(r.id) ?? [] }))
 
   // 確定した月間リングだけを集計する
   const ev = eventSummary(eventRows.results as EventRow[])
