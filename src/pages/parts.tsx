@@ -96,6 +96,14 @@ export const FieldTitle = ({ title, children }: { title: string; children?: unkn
   </span>
 )
 
+// 大会の称号の名前に「優勝」「準優勝」を付けるかのチェック（外すと大会名だけの称号になる）
+export const TitleSuffixCheck = ({ id, wrapId }: { id: string; wrapId?: string }) => (
+  <label class="check-row" id={wrapId} hidden={wrapId ? true : undefined}>
+    <input id={id} type="checkbox" checked />
+    称号の名前に「優勝」「準優勝」を付ける
+  </label>
+)
+
 // イベントの称号を何位まで渡すか（準優勝まで・優勝だけ・称号なし）を選ぶ欄
 export const TitlePlacesSelect = ({ id }: { id: string }) => (
   <label>

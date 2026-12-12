@@ -246,6 +246,7 @@ function fillInfoForm(info) {
   const desc = document.getElementById('info-description');
   if (desc) desc.value = info.description || '';
   document.getElementById('info-title-name').value = info.title_name || '';
+  document.getElementById('info-title-suffix').checked = info.title_suffix !== 0;
   const look = document.getElementById('info-title-look');
   look.value = info.title_look || look.dataset.default;
   // イベントだけの欄（形式・称号を渡す順位）
@@ -370,6 +371,7 @@ function bindInfoForm(path, done) {
         // 説明文の欄があるとき（イベント）だけ送る
         ...(desc ? { description: desc.value } : {}),
         title_name: document.getElementById('info-title-name').value,
+        title_suffix: document.getElementById('info-title-suffix').checked,
         title_look: document.getElementById('info-title-look').value,
         // イベントだけの欄（形式・称号を渡す順位）があるときだけ送る
         ...(document.getElementById('info-format') ? { format: document.getElementById('info-format').value } : {}),

@@ -197,6 +197,14 @@ export function validateTitlePlaces(value: unknown): Result<0 | 1 | 2 | undefine
   return { ok: true, value: n }
 }
 
+// 称号の名前に「優勝」「準優勝」を付けるか：true / false（チェックボックスの値）。送られてこなければ undefined＝変えない
+export function validateTitleSuffix(value: unknown): Result<0 | 1 | undefined> {
+  if (value === undefined || value === null || value === '') return { ok: true, value: undefined }
+  if (value === true || value === 1 || value === '1') return { ok: true, value: 1 }
+  if (value === false || value === 0 || value === '0') return { ok: true, value: 0 }
+  return { ok: false, error: '称号に「優勝」を付けるかどうかが正しくありません' }
+}
+
 // キャッシュゲームのスタートスタック（初期チップ。Rebuy 1回分も同じ数）：1〜10000000 の整数。空なら null、送られてこなければ undefined＝変えない
 export function validateStartStack(value: unknown): Result<number | null | undefined> {
   if (value === undefined) return { ok: true, value: undefined }

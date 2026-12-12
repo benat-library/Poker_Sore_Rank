@@ -23,10 +23,14 @@ export type TermInfo = { term: string; label: string; periods: string[]; closed:
 
 // イベントの参加（place：順位。トーナメントは飛ぶまで、キャッシュゲームは確定するまで null。players：参加人数）
 // format：tourney（トーナメント）か cash（キャッシュゲーム）。title_places：称号を渡す順位（0 なら称号なし、1 なら優勝だけ、2 なら準優勝まで）。どちらも書かなければ tourney・2
-export type EventEntry = { id: number; name: string; date: string; status: string; player_key: string; place: number | null; players: number; look: string | null; format?: string; title_places?: number }
+// suffix：称号の名前に「優勝」「準優勝」を付けるか（0 なら大会名だけ。書かなければ付ける）
+export type EventEntry = { id: number; name: string; date: string; status: string; player_key: string; place: number | null; players: number; look: string | null; format?: string; title_places?: number; suffix?: number }
 
 // 1on1 トーナメントの参加と対戦
-export type TourEntry = { id: number; name: string; date: string; status: string; entry_id: number; player_key: string; look: string | null }
+export type TourEntry = { id: number; name: string; date: string; status: string; entry_id: number; player_key: string; look: string | null; suffix?: number }
+
+// 大会の称号の名前（suffix が 0 なら大会名だけ。優勝と準優勝は札の色で分かる）
+const cupLabel = (name: string, word: string, suffix?: number) => (suffix === 0 ? name : `${name} ${word}`)
 export type TourMatch = { tournament_id: number; round: number; player1_entry_id: number | null; player2_entry_id: number | null; winner_entry_id: number | null }
 
 export type TitleInput = {
@@ -372,8 +376,8 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     const [y, m] = e.date.split('-')
     const ticket = { ...cupLook(e.look, DEFAULT_EVENT_LOOK), icon: 'trophy', ym: [y, m] as [string, string], on: e.date }
     const places = e.title_places ?? 2
-    if (e.status === 'finished' && e.place === 1 && places >= 1) add(e.player_key, { ...ticket, rank: 1, key: `event:${e.id}:win`, label: `${e.name} 優勝`, cond: `イベント「${e.name}」で優勝`, weight: 88 })
-    if (e.status === 'finished' && e.place === 2 && places >= 2) add(e.player_key, { ...ticket, rank: 2, key: `event:${e.id}:final`, label: `${e.name} 準優勝`, cond: `イベント「${e.name}」で準優勝`, weight: 84 })
+    if (e.status === 'finished' && e.place === 1 && places >= 1) add(e.player_key, { ...ticket, rank: 1, key: `event:${e.id}:win`, label: cupLabel(e.name, '優勝', e.suffix), cond: `イベント「${e.name}」で優勝`, weight: 88 })
+    if (e.status === 'finished' && e.place === 2 && places >= 2) add(e.player_key, { ...ticket, rank: 2, key: `event:${e.id}:final`, label: cupLabel(e.name, '準優勝', e.suffix), cond: `イベント「${e.name}」で準優勝`, weight: 84 })
     if (e.format !== 'cash' && e.place !== null && e.place === e.players && e.players >= 2) add(e.player_key, { key: `first-out:${e.id}`, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ', weight: 5, on: e.date })
   }
 
@@ -391,10 +395,10 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     for (const entry of entries) {
       if (entry.entry_id !== final.player1_entry_id && entry.entry_id !== final.player2_entry_id) continue
       const base = { ...cupLook(t.look, DEFAULT_TOUR_LOOK), icon: 'trophy', ym: [y, m] as [string, string], on: t.date }
-      if (entry.entry_id === champion) add(entry.player_key, { ...base, rank: 1, key: `tour:${tourId}:win`, label: `${t.name} 優勝`, cond: `1on1「${t.name}」で優勝`, weight: 88 })
+      if (entry.entry_id === champion) add(entry.player_key, { ...base, rank: 1, key: `tour:${tourId}:win`, label: cupLabel(t.name, '優勝', t.suffix), cond: `1on1「${t.name}」で優勝`, weight: 88 })
       // 決勝の前は「決勝進出」、決勝で負けたら「準優勝」
-      else if (champion !== null) add(entry.player_key, { ...base, rank: 2, key: `tour:${tourId}:final`, label: `${t.name} 準優勝`, cond: `1on1「${t.name}」で準優勝`, weight: 84 })
-      else add(entry.player_key, { ...base, rank: 2, key: `tour:${tourId}:final`, label: `${t.name} 決勝進出`, cond: `1on1「${t.name}」で決勝に進む`, weight: 84 })
+      else if (champion !== null) add(entry.player_key, { ...base, rank: 2, key: `tour:${tourId}:final`, label: cupLabel(t.name, '準優勝', t.suffix), cond: `1on1「${t.name}」で準優勝`, weight: 84 })
+      else add(entry.player_key, { ...base, rank: 2, key: `tour:${tourId}:final`, label: cupLabel(t.name, '決勝進出', t.suffix), cond: `1on1「${t.name}」で決勝に進む`, weight: 84 })
     }
   }
 

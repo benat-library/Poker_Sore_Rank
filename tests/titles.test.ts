@@ -373,3 +373,10 @@ test('イベントの称号を「称号なし」にすると、優勝にも付�
   assert.equal(t.get('a'), undefined)
   assert.deepEqual(keys(t, 'b'), ['first-out:10'])
 })
+
+test('称号の名前に「優勝」を付けない大会は、大会名だけの称号になる', () => {
+  const base = { id: 11, name: '聖夜杯', date: '2026-12-25', status: 'finished', players: 2, look: 'xmas', format: 'cash', suffix: 0 }
+  const t = computeTitles(input({ events: [{ ...base, player_key: 'a', place: 1 }, { ...base, player_key: 'b', place: 2 }] }))
+  assert.equal(t.get('a')!.find((x) => x.key === 'event:11:win')!.label, '聖夜杯')
+  assert.equal(t.get('b')!.find((x) => x.key === 'event:11:final')!.label, '聖夜杯')
+})

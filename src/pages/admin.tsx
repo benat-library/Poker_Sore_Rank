@@ -1,4 +1,4 @@
-import { CupLookSelect, FieldTitle, Help, TitlePlacesSelect } from './parts'
+import { CupLookSelect, FieldTitle, Help, TitlePlacesSelect, TitleSuffixCheck } from './parts'
 // 管理者ページ：リング・大会の作成と削除、過去の記録のひも付け、削除したものの復元、操作履歴（データは admin.js が取得・描画する）
 // 他の人の記録の修正や結果入力は、それぞれの画面で「編集モード」をオンにして行う
 export const AdminPage = () => (
@@ -81,10 +81,11 @@ export const AdminPage = () => (
       </div>
       <label id="title-name-field" hidden>
         <FieldTitle title="称号に入れる大会名（空欄ならイベント名）">
-          称号は<b>「この名前＋優勝」</b>になります（<b>10文字まで</b>）。短いほうがスマホで見やすくなります。あとからイベント画面の編集モードでも変えられます。
+          称号は<b>「この名前＋優勝」</b>になります（<b>10文字まで</b>）。下のチェックを外すと、<b>この名前だけ</b>になります（優勝と準優勝は札の色で分かります）。短いほうがスマホで見やすくなります。あとからイベント画面の編集モードでも変えられます。
         </FieldTitle>
         <input id="ranking-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：初心者リング" />
       </label>
+      <TitleSuffixCheck id="ranking-title-suffix" wrapId="title-suffix-field" />
       <button type="submit" class="btn btn-primary">作成</button>
     </form>
 
@@ -114,10 +115,11 @@ export const AdminPage = () => (
       </label>
       <label>
         <FieldTitle title="称号に入れる大会名（空欄なら大会名）">
-          称号は<b>「この名前＋優勝」</b>になります（<b>10文字まで</b>）。短いほうがスマホで見やすくなります。あとから大会画面の編集モードでも変えられます。
+          称号は<b>「この名前＋優勝」</b>になります（<b>10文字まで</b>）。下のチェックを外すと、<b>この名前だけ</b>になります（優勝と準優勝は札の色で分かります）。短いほうがスマホで見やすくなります。あとから大会画面の編集モードでも変えられます。
         </FieldTitle>
         <input id="tournament-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：冬の陣" />
       </label>
+      <TitleSuffixCheck id="tournament-title-suffix" />
       <button type="submit" class="btn btn-primary">作成</button>
     </form>
 

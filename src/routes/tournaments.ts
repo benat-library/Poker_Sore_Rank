@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateBlinds, validateDescription, validateEventInfo, validatePlayedOn, validateRankingName, validateTitleLook, validateTitleName, validateUserName } from '../lib/validation'
+import { validateBlinds, validateDescription, validateEventInfo, validatePlayedOn, validateRankingName, validateTitleLook, validateTitleSuffix, validateTitleName, validateUserName } from '../lib/validation'
 import { blindLevelsOf } from '../lib/rules'
 import { loadShownTitles, withTitles } from '../lib/title-store'
 import { auditStmt } from '../lib/audit'
@@ -21,6 +21,7 @@ type Tournament = {
   description: string | null
   title_name: string | null
   title_look: string | null
+  title_suffix: number
   blind_minutes: number
   blind_levels: string | null
   start_stack: number | null
@@ -43,7 +44,7 @@ const ENTRY_NAME = 'COALESCE(u.username, e.user_name)'
 
 function findTournament(db: D1Database, id: number) {
   return db
-    .prepare('SELECT id, name, held_on, capacity, description, title_name, title_look, blind_minutes, blind_levels, start_stack, status FROM tournaments WHERE id = ? AND deleted_at IS NULL')
+    .prepare('SELECT id, name, held_on, capacity, description, title_name, title_look, title_suffix, blind_minutes, blind_levels, start_stack, status FROM tournaments WHERE id = ? AND deleted_at IS NULL')
     .bind(id)
     .first<Tournament>()
 }
@@ -104,20 +105,24 @@ tournaments.post('/', requireAdmin, async (c) => {
   const look = validateTitleLook(body.title_look)
   if (!look.ok) return errorJson(c, 400, look.error)
   const titleLook = look.value ?? null
+  const suffix = validateTitleSuffix(body.title_suffix)
+  if (!suffix.ok) return errorJson(c, 400, suffix.error)
+  const titleSuffix = suffix.value ?? 1
 
   const actor = c.get('user').discord_id
   const [inserted] = await c.env.DB.batch<{ id: number }>([
-    c.env.DB.prepare('INSERT INTO tournaments (name, held_on, capacity, description, title_name, title_look, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id').bind(
+    c.env.DB.prepare('INSERT INTO tournaments (name, held_on, capacity, description, title_name, title_look, title_suffix, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id').bind(
       name.value,
       heldOn,
       capacity,
       description,
       titleName,
       titleLook,
+      titleSuffix,
       new Date().toISOString(),
       actor
     ),
-    auditStmt(c.env.DB, actor, 'create', 'tournament', null, null, { name: name.value, held_on: heldOn, capacity, description, title_name: titleName, title_look: titleLook }),
+    auditStmt(c.env.DB, actor, 'create', 'tournament', null, null, { name: name.value, held_on: heldOn, capacity, description, title_name: titleName, title_look: titleLook, title_suffix: titleSuffix }),
   ])
   return c.json({ id: inserted.results[0].id, name: name.value, held_on: heldOn, capacity, status: 'entry' }, 201)
 })
@@ -136,6 +141,8 @@ tournaments.put('/:id', requireAdmin, async (c) => {
   if (!titleName.ok) return errorJson(c, 400, titleName.error)
   const titleLook = validateTitleLook(body.title_look)
   if (!titleLook.ok) return errorJson(c, 400, titleLook.error)
+  const titleSuffix = validateTitleSuffix(body.title_suffix)
+  if (!titleSuffix.ok) return errorJson(c, 400, titleSuffix.error)
   const t = await findTournament(c.env.DB, id)
   if (!t) return errorJson(c, 404, '大会が見つかりません')
   // 説明文・称号に入れる大会名が送られてこなかったときは、今のものをそのまま残す
@@ -144,13 +151,14 @@ tournaments.put('/:id', requireAdmin, async (c) => {
     description: desc.value === undefined ? t.description : desc.value,
     title_name: titleName.value === undefined ? t.title_name : titleName.value,
     title_look: titleLook.value === undefined ? t.title_look : titleLook.value,
+    title_suffix: titleSuffix.value === undefined ? t.title_suffix : titleSuffix.value,
   }
   const actor = c.get('user').discord_id
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE tournaments SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ?, title_look = ? WHERE id = ?')
-      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, v.title_look, id),
+    c.env.DB.prepare('UPDATE tournaments SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ?, title_look = ?, title_suffix = ? WHERE id = ?')
+      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, v.title_look, v.title_suffix, id),
     auditStmt(c.env.DB, actor, 'update', 'tournament', id,
-      { name: t.name, held_on: t.held_on, capacity: t.capacity, description: t.description, title_name: t.title_name, title_look: t.title_look }, { info: v }),
+      { name: t.name, held_on: t.held_on, capacity: t.capacity, description: t.description, title_name: t.title_name, title_look: t.title_look, title_suffix: t.title_suffix }, { info: v }),
   ])
   return c.json({ ok: true, ...v })
 })
@@ -195,7 +203,7 @@ tournaments.get('/:id', async (c) => {
   const id = parseId(c.req.param('id'))
   if (id === null) return errorJson(c, 400, '大会IDが正しくありません')
   const [t, entries, matches, member] = await c.env.DB.batch([
-    c.env.DB.prepare('SELECT id, name, held_on, capacity, description, title_name, title_look, blind_minutes, blind_levels, start_stack, status FROM tournaments WHERE id = ? AND deleted_at IS NULL').bind(id),
+    c.env.DB.prepare('SELECT id, name, held_on, capacity, description, title_name, title_look, title_suffix, blind_minutes, blind_levels, start_stack, status FROM tournaments WHERE id = ? AND deleted_at IS NULL').bind(id),
     c.env.DB.prepare(
       `SELECT e.id, e.discord_id, ${ENTRY_NAME} AS name, COALESCE(e.discord_id, 'name:' || e.user_name) AS player_key
        FROM tournament_entries e LEFT JOIN users u ON u.discord_id = e.discord_id

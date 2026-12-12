@@ -32,6 +32,7 @@ document.querySelectorAll('.segment').forEach((btn) => {
     document.getElementById('capacity-field').hidden = kind !== 'event';
     document.getElementById('description-field').hidden = kind !== 'event';
     document.getElementById('title-name-field').hidden = kind !== 'event';
+    document.getElementById('title-suffix-field').hidden = kind !== 'event';
     document.getElementById('title-look-field').hidden = kind !== 'event';
     document.getElementById('format-field').hidden = kind !== 'event';
     showStartStackField();
@@ -58,7 +59,7 @@ document.getElementById('create-form').addEventListener('submit', async (event) 
     const titleNameInput = document.getElementById('ranking-title-name');
     const body = kind === 'monthly'
       ? { kind, period: periodInput.value }
-      : { kind, name: nameInput.value, held_on: heldOnInput.value, capacity: capacityInput.value, description: descriptionInput.value, title_name: titleNameInput.value, title_look: document.getElementById('ranking-title-look').value,
+      : { kind, name: nameInput.value, held_on: heldOnInput.value, capacity: capacityInput.value, description: descriptionInput.value, title_name: titleNameInput.value, title_suffix: document.getElementById('ranking-title-suffix').checked, title_look: document.getElementById('ranking-title-look').value,
         format: document.getElementById('ranking-format').value, title_places: document.getElementById('ranking-title-places').value,
         start_stack: document.getElementById('ranking-start-stack').value };
     const created = await api('POST', '/api/rankings', body);
@@ -67,6 +68,7 @@ document.getElementById('create-form').addEventListener('submit', async (event) 
     capacityInput.value = '';
     descriptionInput.value = '';
     titleNameInput.value = '';
+    document.getElementById('ranking-title-suffix').checked = true;
     document.getElementById('ranking-title-look').value = document.getElementById('ranking-title-look').dataset.default;
     document.getElementById('ranking-format').value = 'tourney';
     document.getElementById('ranking-start-stack').value = '';
@@ -96,13 +98,14 @@ document.getElementById('tournament-form').addEventListener('submit', async (eve
   button.disabled = true;
   try {
     const created = await api('POST', '/api/tournaments', {
-      name: nameEl.value, held_on: dateEl.value, capacity: capacityEl.value, description: descriptionEl.value, title_name: titleNameEl.value, title_look: document.getElementById('tournament-title-look').value,
+      name: nameEl.value, held_on: dateEl.value, capacity: capacityEl.value, description: descriptionEl.value, title_name: titleNameEl.value, title_suffix: document.getElementById('tournament-title-suffix').checked, title_look: document.getElementById('tournament-title-look').value,
     });
     nameEl.value = '';
     dateEl.value = '';
     capacityEl.value = '';
     descriptionEl.value = '';
     titleNameEl.value = '';
+    document.getElementById('tournament-title-suffix').checked = true;
     document.getElementById('tournament-title-look').value = document.getElementById('tournament-title-look').dataset.default;
     showMessage(`「${created.name}」を作成しました`);
     loadTournaments();

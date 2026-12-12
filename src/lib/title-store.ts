@@ -39,13 +39,13 @@ function titleInputStatements(db: D1Database) {
     // 始まったイベントの参加（順位が付いていない人も含む）
     db.prepare(
       `SELECT r.id, COALESCE(r.title_name, r.name) AS name, COALESCE(r.held_on, substr(r.created_at, 1, 10)) AS date, r.event_status AS status, r.title_look AS look,
-         r.event_format AS format, r.title_places, ${EVENT_KEY} AS player_key, er.place, (SELECT COUNT(*) FROM event_entries x WHERE x.ranking_id = r.id) AS players
+         r.event_format AS format, r.title_places, r.title_suffix AS suffix, ${EVENT_KEY} AS player_key, er.place, (SELECT COUNT(*) FROM event_entries x WHERE x.ranking_id = r.id) AS players
        FROM event_entries er JOIN rankings r ON r.id = er.ranking_id
        WHERE r.kind = 'event' AND r.deleted_at IS NULL AND r.event_status IN ('running', 'finished')`
     ),
     // 組み合わせを作ったあとの 1on1 トーナメントの参加と対戦
     db.prepare(
-      `SELECT t.id, COALESCE(t.title_name, t.name) AS name, COALESCE(t.held_on, substr(t.created_at, 1, 10)) AS date, t.status, t.title_look AS look, e.id AS entry_id, ${ENTRY_KEY} AS player_key
+      `SELECT t.id, COALESCE(t.title_name, t.name) AS name, COALESCE(t.held_on, substr(t.created_at, 1, 10)) AS date, t.status, t.title_look AS look, t.title_suffix AS suffix, e.id AS entry_id, ${ENTRY_KEY} AS player_key
        FROM tournament_entries e JOIN tournaments t ON t.id = e.tournament_id
        WHERE t.deleted_at IS NULL AND t.status <> 'entry'`
     ),

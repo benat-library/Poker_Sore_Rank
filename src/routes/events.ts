@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateBlinds, validateDescription, validateEventFormat, validateEventInfo, validateFinalChips, validateRebuys, validateStartStack, validateTitleLook, validateTitleName, validateTitlePlaces, validateUserName } from '../lib/validation'
+import { validateBlinds, validateDescription, validateEventFormat, validateEventInfo, validateFinalChips, validateRebuys, validateStartStack, validateTitleLook, validateTitleName, validateTitlePlaces, validateTitleSuffix, validateUserName } from '../lib/validation'
 import { blindLevelsOf, cashScore, placesByScore } from '../lib/rules'
 import { loadShownTitles, withTitles } from '../lib/title-store'
 import { auditStmt } from '../lib/audit'
@@ -24,6 +24,7 @@ type EventInfo = {
   description: string | null
   title_name: string | null
   title_look: string | null
+  title_suffix: number
   blind_minutes: number
   blind_levels: string | null
   start_stack: number | null
@@ -35,7 +36,7 @@ type Entry = { id: number; discord_id: string | null; user_name: string; place: 
 
 // 参加者の表示名（本人の申し込みは最新のニックネーム、手入力の参加者は入力した名前）
 const ENTRY_NAME = 'COALESCE(u.username, e.user_name)'
-const EVENT_COLUMNS = 'id, name, held_on, capacity, description, title_name, title_look, blind_minutes, blind_levels, start_stack, event_status AS status, event_format AS format, title_places'
+const EVENT_COLUMNS = 'id, name, held_on, capacity, description, title_name, title_look, title_suffix, blind_minutes, blind_levels, start_stack, event_status AS status, event_format AS format, title_places'
 
 function findEvent(db: D1Database, id: number) {
   return db
@@ -92,6 +93,8 @@ events.put('/:id', requireAdmin, async (c) => {
   if (!titleLook.ok) return errorJson(c, 400, titleLook.error)
   const titlePlaces = validateTitlePlaces(body.title_places)
   if (!titlePlaces.ok) return errorJson(c, 400, titlePlaces.error)
+  const titleSuffix = validateTitleSuffix(body.title_suffix)
+  if (!titleSuffix.ok) return errorJson(c, 400, titleSuffix.error)
   const format = validateEventFormat(body.format)
   if (!format.ok) return errorJson(c, 400, format.error)
   const startStack = validateStartStack(body.start_stack)
@@ -108,6 +111,7 @@ events.put('/:id', requireAdmin, async (c) => {
     description: desc.value === undefined ? ev.description : desc.value,
     title_name: titleName.value === undefined ? ev.title_name : titleName.value,
     title_look: titleLook.value === undefined ? ev.title_look : titleLook.value,
+    title_suffix: titleSuffix.value === undefined ? ev.title_suffix : titleSuffix.value,
     title_places: titlePlaces.value === undefined ? ev.title_places : titlePlaces.value,
     format: format.value === undefined ? ev.format : format.value,
     start_stack: startStack.value === undefined ? ev.start_stack : startStack.value,
@@ -120,10 +124,10 @@ events.put('/:id', requireAdmin, async (c) => {
   }
   const actor = c.get('user').discord_id
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE rankings SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ?, title_look = ?, title_places = ?, event_format = ?, start_stack = ? WHERE id = ?')
-      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, v.title_look, v.title_places, v.format, v.start_stack, id),
+    c.env.DB.prepare('UPDATE rankings SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ?, title_look = ?, title_suffix = ?, title_places = ?, event_format = ?, start_stack = ? WHERE id = ?')
+      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, v.title_look, v.title_suffix, v.title_places, v.format, v.start_stack, id),
     auditStmt(c.env.DB, actor, 'update', 'ranking', id,
-      { name: ev.name, held_on: ev.held_on, capacity: ev.capacity, description: ev.description, title_name: ev.title_name, title_look: ev.title_look, title_places: ev.title_places, format: ev.format, start_stack: ev.start_stack }, { info: v }),
+      { name: ev.name, held_on: ev.held_on, capacity: ev.capacity, description: ev.description, title_name: ev.title_name, title_look: ev.title_look, title_suffix: ev.title_suffix, title_places: ev.title_places, format: ev.format, start_stack: ev.start_stack }, { info: v }),
   ])
   return c.json({ ok: true, ...v })
 })
