@@ -1,8 +1,8 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateBlinds, validateDescription, validateEventFormat, validateEventInfo, validateFinalChips, validateRebuys, validateTitleLook, validateTitleName, validateTitlePlaces, validateUserName } from '../lib/validation'
-import { blindLevelsOf, cashScore, cashStartChips, placesByScore } from '../lib/rules'
+import { validateBlinds, validateDescription, validateEventFormat, validateEventInfo, validateFinalChips, validateRebuys, validateStartStack, validateTitleLook, validateTitleName, validateTitlePlaces, validateUserName } from '../lib/validation'
+import { blindLevelsOf, cashScore, placesByScore } from '../lib/rules'
 import { loadShownTitles, withTitles } from '../lib/title-store'
 import { auditStmt } from '../lib/audit'
 import { requireAdmin } from '../lib/session'
@@ -66,14 +66,14 @@ events.get('/:id', async (c) => {
   const ev = event.results[0] as EventInfo
   // 参加者の名前の上に出す称号
   const shown = await loadShownTitles(c.env.DB, (task) => c.executionCtx.waitUntil(task))
-  // キャッシュゲームは、チップを入れた人の Score を付けて返す（開催中は暫定）
-  const start = cashStartChips(ev.start_stack)
+  // キャッシュゲームは、チップを入れた人の Score を付けて返す（開催中は暫定。スタートスタックが決まっていなければ出さない）
+  const start = ev.start_stack
   const rows = (entries.results as (Entry & { player_key: string })[]).map((e) => ({
     ...e,
-    score: ev.format === 'cash' && e.final_chips !== null ? cashScore(e.final_chips, e.rebuys ?? 0, start) : null,
+    score: ev.format === 'cash' && start !== null && e.final_chips !== null ? cashScore(e.final_chips, e.rebuys ?? 0, start) : null,
   }))
   const list = withTitles(rows, shown)
-  return c.json({ event: { ...ev, blind_levels: blindLevelsOf(ev.blind_levels), chips: ev.format === 'cash' ? { start, rebuy: start } : null }, entries: list, can_enter: canEnter })
+  return c.json({ event: { ...ev, blind_levels: blindLevelsOf(ev.blind_levels), chips: ev.format === 'cash' && start !== null ? { start, rebuy: start } : null }, entries: list, can_enter: canEnter })
 })
 
 // イベントの情報（名前・開催日・募集上限・説明文）の変更（管理者だけ。上限は今の参加人数より少なくしてもよい）
@@ -94,6 +94,8 @@ events.put('/:id', requireAdmin, async (c) => {
   if (!titlePlaces.ok) return errorJson(c, 400, titlePlaces.error)
   const format = validateEventFormat(body.format)
   if (!format.ok) return errorJson(c, 400, format.error)
+  const startStack = validateStartStack(body.start_stack)
+  if (!startStack.ok) return errorJson(c, 400, startStack.error)
   const ev = await findEvent(c.env.DB, id)
   if (!ev) return errorJson(c, 404, 'イベントが見つかりません')
   // 形式を変えられるのは受付中だけ（始まると、順位の決め方が変わってしまうため）
@@ -108,13 +110,20 @@ events.put('/:id', requireAdmin, async (c) => {
     title_look: titleLook.value === undefined ? ev.title_look : titleLook.value,
     title_places: titlePlaces.value === undefined ? ev.title_places : titlePlaces.value,
     format: format.value === undefined ? ev.format : format.value,
+    start_stack: startStack.value === undefined ? ev.start_stack : startStack.value,
+  }
+  // キャッシュゲームは、スタートスタック（Score から引く初期チップ）が必要
+  if (v.format === 'cash' && v.start_stack === null) return errorJson(c, 400, 'キャッシュゲームはスタートスタックを入力してください')
+  // 確定したあとにスタートスタックを変えると、確定した順位と Score がずれるので止める
+  if (ev.format === 'cash' && ev.status === 'finished' && v.start_stack !== ev.start_stack) {
+    return errorJson(c, 400, '確定したあとはスタートスタックを変えられません（確定を取り消してから変えてください）')
   }
   const actor = c.get('user').discord_id
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE rankings SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ?, title_look = ?, title_places = ?, event_format = ? WHERE id = ?')
-      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, v.title_look, v.title_places, v.format, id),
+    c.env.DB.prepare('UPDATE rankings SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ?, title_look = ?, title_places = ?, event_format = ?, start_stack = ? WHERE id = ?')
+      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, v.title_look, v.title_places, v.format, v.start_stack, id),
     auditStmt(c.env.DB, actor, 'update', 'ranking', id,
-      { name: ev.name, held_on: ev.held_on, capacity: ev.capacity, description: ev.description, title_name: ev.title_name, title_look: ev.title_look, title_places: ev.title_places, format: ev.format }, { info: v }),
+      { name: ev.name, held_on: ev.held_on, capacity: ev.capacity, description: ev.description, title_name: ev.title_name, title_look: ev.title_look, title_places: ev.title_places, format: ev.format, start_stack: ev.start_stack }, { info: v }),
   ])
   return c.json({ ok: true, ...v })
 })
@@ -354,7 +363,8 @@ events.put('/:id/chips', async (c) => {
   const user = c.get('user')
   if (!user.is_admin && entry.discord_id !== user.discord_id) return foul(c, '他の人のイベントのチップの入力')
 
-  const start = cashStartChips(ev.start_stack)
+  const start = ev.start_stack
+  if (start === null) return errorJson(c, 400, '先にスタートスタックを決めてください（イベントの情報を変える欄）')
   await c.env.DB.batch([
     // 確定と同時に送られた入力は書き込まない（確定した順位と、残るチップがずれないように）
     c.env.DB.prepare("UPDATE event_entries SET final_chips = ?, rebuys = ? WHERE id = ? AND EXISTS (SELECT 1 FROM rankings WHERE id = ? AND event_status = 'running')")
@@ -379,7 +389,8 @@ events.post('/:id/confirm', requireAdmin, async (c) => {
   const missing = entries.filter((e) => e.final_chips === null)
   if (missing.length > 0) return errorJson(c, 400, `まだチップが入っていない人がいます（${missing.map((e) => e.user_name).join('、')}）。来なかった人は参加者から外してください`)
 
-  const start = cashStartChips(ev.start_stack)
+  const start = ev.start_stack
+  if (start === null) return errorJson(c, 400, '先にスタートスタックを決めてください（イベントの情報を変える欄）')
   const rows = entries.map((e) => ({ ...e, score: cashScore(e.final_chips!, e.rebuys ?? 0, start) }))
   const places = placesByScore(rows)
   const actor = c.get('user').discord_id

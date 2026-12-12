@@ -38,10 +38,14 @@ export const AdminPage = () => (
       <label id="format-field" hidden>
         形式
         <select id="ranking-format">
-          <option value="tourney">トーナメント（飛んだ順に順位が決まる）</option>
-          <option value="cash">キャッシュゲーム（チップで順位が決まる）</option>
+          <option value="tourney">トーナメント</option>
+          <option value="cash">キャッシュゲーム</option>
         </select>
-        <small class="note">キャッシュゲームは、月間リングと同じ計算（最終チップ − スタート − Rebuy分）を1回だけ行います。スタートスタックはイベント画面のブラインドの欄で決めます（決めなければ 200）</small>
+      </label>
+      <label id="start-stack-field" hidden>
+        スタートスタック
+        <input id="ranking-start-stack" type="text" inputmode="numeric" pattern="[0-9]*" maxlength={8} placeholder="例：200" autocomplete="off" />
+        <small class="note">月間リングの 200 にあたる数です。Score ＝ 最終チップ − スタートスタック − Rebuy 回数×スタートスタック で計算します</small>
       </label>
       <label id="held-on-field" hidden>
         開催日（未定なら空欄）

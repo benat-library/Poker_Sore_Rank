@@ -29,10 +29,7 @@ export function blindLevelsOf(json: string | null): [number, number][] {
 }
 
 // ---- キャッシュゲームのイベント ----
-// 月間リングと同じ計算で、1回だけのもの。スタートスタック（大会ごとに設定。未設定なら月間リングと同じ200）が、初期チップと Rebuy 1回分のチップになる
-export function cashStartChips(startStack: number | null): number {
-  return startStack ?? START_CHIPS
-}
+// 月間リングと同じ計算で、1回だけのもの。月間リングの 200 の代わりに、大会ごとに決めるスタートスタック（必須）が初期チップと Rebuy 1回分のチップになる
 export function cashScore(finalChips: number, rebuys: number, start: number): number {
   return finalChips - start - start * rebuys
 }

@@ -43,7 +43,10 @@ export const EventPage = ({ id }: { id: number }) => (
 
     <InfoForm label="イベント" kind="event" description />
 
-    <BlindStructure />
+    {/* ブラインドはトーナメントだけ（キャッシュゲームでは event.js が隠す） */}
+    <div id="blind-wrap">
+      <BlindStructure />
+    </div>
 
     {/* 申し込み受付中 */}
     <section id="entry-section" hidden>
@@ -106,14 +109,17 @@ export const EventPage = ({ id }: { id: number }) => (
 
       <h2>暫定の順位</h2>
       <div class="card table-card">
-        <table class="standings cash-table">
-          <thead>
-            <tr><th class="col-rank">順位</th><th>名前</th><th class="col-num">チップ</th><th class="col-num">Rebuy</th><th class="col-num">Score</th></tr>
-          </thead>
-          <tbody id="cash-body"></tbody>
-        </table>
+        <div class="rank-list" role="table" aria-label="暫定の順位">
+          <div class="rank-head ev-head" role="row">
+            <span role="columnheader">順位</span>
+            <span role="columnheader">名前</span>
+            <span role="columnheader" class="rr-num">Score</span>
+            <span role="columnheader"></span>
+          </div>
+          <div id="cash-body" class="rank-rows"></div>
+        </div>
       </div>
-      <p class="note admin-only">行を押すと、その人のチップを入力できます。来なかった人は × で外してください。</p>
+      <p class="note admin-only">名前を押すと、その人のチップを入力できます。来なかった人は右の × で外してください。</p>
 
       {/* 遅れて来た人を足す（編集モード） */}
       <form id="late-entry-form" class="card form-row admin-only" novalidate>
@@ -153,12 +159,9 @@ export const EventPage = ({ id }: { id: number }) => (
     <section id="places-section" hidden>
       <h2>順位</h2>
       <div class="card table-card">
-        <table class="standings">
-          <thead id="places-head" hidden>
-            <tr><th class="col-rank">順位</th><th>名前</th><th class="col-num">チップ</th><th class="col-num">Rebuy</th><th class="col-num">Score</th></tr>
-          </thead>
-          <tbody id="places-body"></tbody>
-        </table>
+        <div class="rank-list" role="table" aria-label="順位">
+          <div id="places-body" class="rank-rows"></div>
+        </div>
       </div>
       <div id="finished-actions" class="admin-only admin-actions" hidden>
         <button id="undo-finished-btn" type="button" class="btn">1つ戻す（開催中に戻す）</button>

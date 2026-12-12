@@ -251,6 +251,9 @@ function fillInfoForm(info) {
   // イベントだけの欄（形式・称号を渡す順位）
   const format = document.getElementById('info-format');
   if (format) format.value = info.format || 'tourney';
+  const stack = document.getElementById('info-start-stack');
+  if (stack) stack.value = info.start_stack ?? '';
+  showInfoStartStack();
   const places = document.getElementById('info-title-places');
   if (places) places.value = String(info.title_places ?? 2);
 }
@@ -339,9 +342,20 @@ function bindBlindForm(path, done) {
 }
 
 // 保存ボタンの処理。path は PUT する先、done は保存後に呼ぶ（画面の読み直し）
+// スタートスタックの欄は、形式がキャッシュゲームのときだけ出す
+function showInfoStartStack() {
+  const field = document.getElementById('info-start-stack-field');
+  if (field) field.hidden = document.getElementById('info-format').value !== 'cash';
+}
+
 function bindInfoForm(path, done) {
   const form = document.getElementById('info-form');
   if (!form) return;
+  const format = document.getElementById('info-format');
+  if (format) {
+    format.addEventListener('change', showInfoStartStack);
+    keepDigitsOnly(document.getElementById('info-start-stack'));
+  }
   keepDigitsOnly(document.getElementById('info-capacity'));
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -360,6 +374,8 @@ function bindInfoForm(path, done) {
         // イベントだけの欄（形式・称号を渡す順位）があるときだけ送る
         ...(document.getElementById('info-format') ? { format: document.getElementById('info-format').value } : {}),
         ...(document.getElementById('info-title-places') ? { title_places: document.getElementById('info-title-places').value } : {}),
+        // スタートスタックはキャッシュゲームのときだけ送る（トーナメントはブラインドの欄で決める）
+        ...(format && format.value === 'cash' ? { start_stack: document.getElementById('info-start-stack').value } : {}),
       });
       showMessage('保存しました');
       form.closest('details').open = false;

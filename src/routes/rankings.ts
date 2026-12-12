@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateDescription, validateEventFormat, validateKind, validatePeriod, validatePlayedOn, validateRankingName, validateTitleLook, validateTitleName, validateTitlePlaces } from '../lib/validation'
+import { validateDescription, validateEventFormat, validateKind, validatePeriod, validatePlayedOn, validateRankingName, validateStartStack, validateTitleLook, validateTitleName, validateTitlePlaces } from '../lib/validation'
 import { closedOnOf, graceEndOf, lastDayOf, monthlyTitle, statusOf, todayJst, type RankingInfo } from '../lib/period'
 import { REBUY_CHIPS, START_CHIPS } from '../lib/rules'
 import { auditStmt } from '../lib/audit'
@@ -68,6 +68,7 @@ rankings.post('/', requireAdmin, async (c) => {
   let titleLook: string | null = null
   let format: 'tourney' | 'cash' = 'tourney'
   let titlePlaces: 1 | 2 = 2
+  let startStack: number | null = null
   if (kind.value === 'monthly') {
     const p = validatePeriod(body.period)
     if (!p.ok) return errorJson(c, 400, p.error)
@@ -111,6 +112,13 @@ rankings.post('/', requireAdmin, async (c) => {
     const places = validateTitlePlaces(body.title_places)
     if (!places.ok) return errorJson(c, 400, places.error)
     titlePlaces = places.value ?? 2
+    // キャッシュゲームは、スタートスタック（Score から引く初期チップ）が必要
+    if (format === 'cash') {
+      const stack = validateStartStack(body.start_stack)
+      if (!stack.ok) return errorJson(c, 400, stack.error)
+      if (stack.value == null) return errorJson(c, 400, 'キャッシュゲームはスタートスタックを入力してください')
+      startStack = stack.value
+    }
   }
 
   const createdAt = new Date().toISOString()
@@ -119,7 +127,7 @@ rankings.post('/', requireAdmin, async (c) => {
     // 作成と操作履歴の記録を1つのトランザクションで行う
     const [inserted] = await c.env.DB.batch<{ id: number }>([
       c.env.DB.prepare(
-        'INSERT INTO rankings (name, kind, period, held_on, capacity, description, title_name, title_look, event_format, title_places, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
+        'INSERT INTO rankings (name, kind, period, held_on, capacity, description, title_name, title_look, event_format, title_places, start_stack, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
       ).bind(
         name,
         kind.value,
@@ -131,10 +139,11 @@ rankings.post('/', requireAdmin, async (c) => {
         titleLook,
         format,
         titlePlaces,
+        startStack,
         createdAt,
         actor
       ),
-      auditStmt(c.env.DB, actor, 'create', 'ranking', null, null, { name, kind: kind.value, period, held_on: heldOn, capacity, description, title_name: titleName, title_look: titleLook, ...(kind.value === 'event' ? { format, title_places: titlePlaces } : {}) }),
+      auditStmt(c.env.DB, actor, 'create', 'ranking', null, null, { name, kind: kind.value, period, held_on: heldOn, capacity, description, title_name: titleName, title_look: titleLook, ...(kind.value === 'event' ? { format, title_places: titlePlaces, start_stack: startStack } : {}) }),
     ])
     const id = inserted.results[0].id
     return c.json(withStatus({ id, name, kind: kind.value, period, held_on: heldOn, capacity, event_status: 'entry', event_format: format, created_at: createdAt, participants: 0, winner: null, entered: 0 }), 201)

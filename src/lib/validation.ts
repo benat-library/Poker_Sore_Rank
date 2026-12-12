@@ -196,3 +196,12 @@ export function validateTitlePlaces(value: unknown): Result<1 | 2 | undefined> {
   if (n !== 1 && n !== 2) return { ok: false, error: '称号を渡す順位は「優勝だけ」か「準優勝まで」から選んでください' }
   return { ok: true, value: n }
 }
+
+// キャッシュゲームのスタートスタック（初期チップ。Rebuy 1回分も同じ数）：1〜10000000 の整数。空なら null、送られてこなければ undefined＝変えない
+export function validateStartStack(value: unknown): Result<number | null | undefined> {
+  if (value === undefined) return { ok: true, value: undefined }
+  if (value === null || value === '') return { ok: true, value: null }
+  const n = Number(value)
+  if (!Number.isInteger(n) || n < 1 || n > 10000000) return { ok: false, error: 'スタートスタックは1〜10000000の整数で入力してください' }
+  return { ok: true, value: n }
+}

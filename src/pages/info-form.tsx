@@ -33,10 +33,17 @@ export const InfoForm = ({ label, kind, description = false }: { label: string; 
         <label>
           形式
           <select id="info-format">
-            <option value="tourney">トーナメント（飛んだ順に順位が決まる）</option>
-            <option value="cash">キャッシュゲーム（チップで順位が決まる）</option>
+            <option value="tourney">トーナメント</option>
+            <option value="cash">キャッシュゲーム</option>
           </select>
           <small class="note">変えられるのは受付中だけです</small>
+        </label>
+      )}
+      {kind === 'event' && (
+        <label id="info-start-stack-field" hidden>
+          スタートスタック（キャッシュゲーム）
+          <input id="info-start-stack" type="text" inputmode="numeric" pattern="[0-9]*" maxlength={8} autocomplete="off" placeholder="例：200" />
+          <small class="note">Score ＝ 最終チップ − スタートスタック − Rebuy 回数×スタートスタック です</small>
         </label>
       )}
       {kind === 'event' && <TitlePlacesSelect id="info-title-places" />}

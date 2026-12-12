@@ -34,11 +34,18 @@ document.querySelectorAll('.segment').forEach((btn) => {
     document.getElementById('title-name-field').hidden = kind !== 'event';
     document.getElementById('title-look-field').hidden = kind !== 'event';
     document.getElementById('format-field').hidden = kind !== 'event';
+    showStartStackField();
     document.getElementById('title-places-field').hidden = kind !== 'event';
     document.getElementById('event-note').hidden = kind !== 'event';
   });
 });
 periodInput.value = todayString().slice(0, 7);
+// スタートスタックの欄は、キャッシュゲームのイベントのときだけ出す
+function showStartStackField() {
+  document.getElementById('start-stack-field').hidden = kind !== 'event' || document.getElementById('ranking-format').value !== 'cash';
+}
+document.getElementById('ranking-format').addEventListener('change', showStartStackField);
+keepDigitsOnly(document.getElementById('ranking-start-stack'));
 keepDigitsOnly(document.getElementById('ranking-capacity'));
 
 document.getElementById('create-form').addEventListener('submit', async (event) => {
@@ -53,7 +60,8 @@ document.getElementById('create-form').addEventListener('submit', async (event) 
     const body = kind === 'monthly'
       ? { kind, period: periodInput.value }
       : { kind, name: nameInput.value, held_on: heldOnInput.value, capacity: capacityInput.value, description: descriptionInput.value, title_name: titleNameInput.value, title_look: document.getElementById('ranking-title-look').value,
-        format: document.getElementById('ranking-format').value, title_places: document.getElementById('ranking-title-places').value };
+        format: document.getElementById('ranking-format').value, title_places: document.getElementById('ranking-title-places').value,
+        start_stack: document.getElementById('ranking-start-stack').value };
     const created = await api('POST', '/api/rankings', body);
     nameInput.value = '';
     heldOnInput.value = '';
@@ -62,6 +70,8 @@ document.getElementById('create-form').addEventListener('submit', async (event) 
     titleNameInput.value = '';
     document.getElementById('ranking-title-look').value = document.getElementById('ranking-title-look').dataset.default;
     document.getElementById('ranking-format').value = 'tourney';
+    document.getElementById('ranking-start-stack').value = '';
+    showStartStackField();
     document.getElementById('ranking-title-places').value = '2';
     showMessage(`「${created.name}」を作成しました`);
     loadRankings();

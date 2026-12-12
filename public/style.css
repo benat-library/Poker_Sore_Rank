@@ -1021,9 +1021,25 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .tt-unknown-en { font-family: "Cinzel", Georgia, serif; letter-spacing: 0.12em; }
 
 
-/* ---- キャッシュゲームのイベント ---- */
+/* ---- イベントの順位（月間リングの順位表と同じ行の形。称号は名前の上、ネームプレートは行の背景） ---- */
 .standings .col-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cash-table th, .cash-table td { padding: 10px 6px; }
-.cash-pick { cursor: pointer; }
-.cash-pick.picked td { background: var(--soft); }
+.ev-head, .ev-row { grid-template-columns: 2.4em minmax(0, 1fr) auto auto; }
+.ev-row { grid-template-areas: "title title title title" "rank name score act"; }
+.ev-row .rr-act { grid-area: act; display: flex; }
+.ev-row .rr-act:empty, .ev-head > span:last-child:empty { display: none; }
+.ev-row .rr-name { display: grid; gap: 2px; font-weight: bold; }
+.ev-row .name-btn { justify-self: start; text-align: left; }
+/* 名前の下のチップと Rebuy */
+.ev-chips { font-size: 0.75rem; font-weight: normal; color: var(--nm, var(--muted)); opacity: .85; }
+/* 編集モードで選んでいる人（チップを入れる人） */
+.ev-row.picked { box-shadow: inset 0 0 0 2px var(--gold); }
+/* 来なかった人を外す × （白い表の上でもネームプレートの上でも見える色） */
+.ev-remove {
+  width: 30px; height: 30px; border: 1px solid currentColor; border-radius: 50%; background: transparent;
+  color: var(--nm, var(--muted)); font-size: 1rem; line-height: 1; cursor: pointer; opacity: .75;
+}
 .cash-me { margin: 0; font-weight: bold; }
+/* 参加者の札：ネームプレートを選んだ人は、その色の板にする */
+.tm-entry.tt-np { border-color: transparent; color: var(--nm); }
+.tm-entry.tt-np .tm-entry-name, .tm-entry.tt-np .ev-bust-btn { color: var(--nm); }
+.tm-entry.tt-np .tm-entry-remove { background: rgba(0, 0, 0, 0.18); color: var(--nm); }
