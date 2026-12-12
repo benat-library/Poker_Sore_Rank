@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateDescription, validateKind, validatePeriod, validatePlayedOn, validateRankingName, validateTitleLook, validateTitleName } from '../lib/validation'
+import { validateDescription, validateEventFormat, validateKind, validatePeriod, validatePlayedOn, validateRankingName, validateTitleLook, validateTitleName, validateTitlePlaces } from '../lib/validation'
 import { closedOnOf, graceEndOf, lastDayOf, monthlyTitle, statusOf, todayJst, type RankingInfo } from '../lib/period'
 import { REBUY_CHIPS, START_CHIPS } from '../lib/rules'
 import { auditStmt } from '../lib/audit'
@@ -32,7 +32,7 @@ export function withStatus<T extends RankingInfo>(ranking: T, today = todayJst()
 // ホーム画面でも、サーバーで一覧を埋めて返すために使う
 export async function listRankings(db: D1Database, userId: string) {
   const { results } = await db.prepare(
-    `SELECT r.id, r.name, r.kind, r.period, r.held_on, r.created_at, r.event_status, r.capacity,
+    `SELECT r.id, r.name, r.kind, r.period, r.held_on, r.created_at, r.event_status, r.event_format, r.capacity,
        CASE WHEN r.kind = 'event' THEN (SELECT COUNT(*) FROM event_entries ee WHERE ee.ranking_id = r.id)
          ELSE COUNT(DISTINCT COALESCE(s.discord_id, 'name:' || s.user_name)) END AS participants,
        (SELECT COALESCE(u.username, ee.user_name) FROM event_entries ee LEFT JOIN users u ON u.discord_id = ee.discord_id
@@ -66,6 +66,8 @@ rankings.post('/', requireAdmin, async (c) => {
   let description: string | null = null
   let titleName: string | null = null
   let titleLook: string | null = null
+  let format: 'tourney' | 'cash' = 'tourney'
+  let titlePlaces: 1 | 2 = 2
   if (kind.value === 'monthly') {
     const p = validatePeriod(body.period)
     if (!p.ok) return errorJson(c, 400, p.error)
@@ -102,6 +104,13 @@ rankings.post('/', requireAdmin, async (c) => {
     const look = validateTitleLook(body.title_look)
     if (!look.ok) return errorJson(c, 400, look.error)
     titleLook = look.value ?? null
+    // 形式（トーナメント・キャッシュゲーム）と、称号を渡す順位（優勝だけ・準優勝まで）
+    const f = validateEventFormat(body.format)
+    if (!f.ok) return errorJson(c, 400, f.error)
+    format = f.value ?? 'tourney'
+    const places = validateTitlePlaces(body.title_places)
+    if (!places.ok) return errorJson(c, 400, places.error)
+    titlePlaces = places.value ?? 2
   }
 
   const createdAt = new Date().toISOString()
@@ -110,7 +119,7 @@ rankings.post('/', requireAdmin, async (c) => {
     // 作成と操作履歴の記録を1つのトランザクションで行う
     const [inserted] = await c.env.DB.batch<{ id: number }>([
       c.env.DB.prepare(
-        'INSERT INTO rankings (name, kind, period, held_on, capacity, description, title_name, title_look, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
+        'INSERT INTO rankings (name, kind, period, held_on, capacity, description, title_name, title_look, event_format, title_places, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
       ).bind(
         name,
         kind.value,
@@ -120,13 +129,15 @@ rankings.post('/', requireAdmin, async (c) => {
         description,
         titleName,
         titleLook,
+        format,
+        titlePlaces,
         createdAt,
         actor
       ),
-      auditStmt(c.env.DB, actor, 'create', 'ranking', null, null, { name, kind: kind.value, period, held_on: heldOn, capacity, description, title_name: titleName, title_look: titleLook }),
+      auditStmt(c.env.DB, actor, 'create', 'ranking', null, null, { name, kind: kind.value, period, held_on: heldOn, capacity, description, title_name: titleName, title_look: titleLook, ...(kind.value === 'event' ? { format, title_places: titlePlaces } : {}) }),
     ])
     const id = inserted.results[0].id
-    return c.json(withStatus({ id, name, kind: kind.value, period, held_on: heldOn, capacity, event_status: 'entry', created_at: createdAt, participants: 0, winner: null, entered: 0 }), 201)
+    return c.json(withStatus({ id, name, kind: kind.value, period, held_on: heldOn, capacity, event_status: 'entry', event_format: format, created_at: createdAt, participants: 0, winner: null, entered: 0 }), 201)
   } catch (e) {
     // 同時に作成された場合は一意制約で弾かれる
     if (String(e).includes('UNIQUE')) return errorJson(c, 400, `${name}はすでにあります`)

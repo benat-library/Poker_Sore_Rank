@@ -1,5 +1,6 @@
-// イベント画面：1日のリングトーナメント（リバイなし・飛んだら終わり）の申し込み・進行・順位（データは event.js が取得・描画する）
-// 受付中：申し込み → 開催中：管理者が飛んだ順にタップ → 終了：順位を表示
+// イベント画面：申し込み・進行・順位（データは event.js が取得・描画する）
+// トーナメント：受付中：申し込み → 開催中：管理者が飛んだ順にタップ → 終了：順位を表示
+// キャッシュゲーム：受付中：申し込み → 開催中：本人か管理者がチップを暫定で入れる → 管理者が確定 → 終了：順位を表示
 
 import { InfoForm } from './info-form'
 import { BlindStructure } from './blinds'
@@ -21,7 +22,7 @@ export const EventPage = ({ id }: { id: number }) => (
     <section class="ev-hero">
       <div class="tm-hero-top">
         <span id="event-badge"></span>
-        <span class="ev-hero-kind">イベント</span>
+        <span id="event-kind" class="ev-hero-kind">イベント</span>
       </div>
       <h1 class="ev-hero-title">
         <Star />
@@ -72,6 +73,65 @@ export const EventPage = ({ id }: { id: number }) => (
       </div>
     </section>
 
+    {/* キャッシュゲームの開催中：チップの入力と暫定の順位 */}
+    <section id="cash-section" hidden>
+      <h2>チップの入力</h2>
+      <form id="cash-form" class="card form-row" novalidate>
+        <p id="cash-rule" class="note"></p>
+        <label id="cash-who-field" class="admin-only">
+          入力する人（編集モード）
+          <select id="cash-who"></select>
+        </label>
+        <p id="cash-me" class="cash-me"></p>
+        <label>
+          最終チップ数
+          <input id="cash-chips" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="例：350" autocomplete="off" />
+        </label>
+        <div class="stepper-row">
+          Rebuy回数
+          <div class="stepper">
+            <button type="button" id="cash-rebuy-minus" class="stepper-btn" aria-label="Rebuy回数を減らす">−</button>
+            <input id="cash-rebuys" type="text" inputmode="numeric" pattern="[0-9]*" value="0" aria-label="Rebuy回数" />
+            <button type="button" id="cash-rebuy-plus" class="stepper-btn" aria-label="Rebuy回数を増やす">＋</button>
+          </div>
+        </div>
+        <div class="score-preview">
+          Score <strong id="cash-score">-</strong>
+          <span id="cash-formula" class="note"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">保存（暫定）</button>
+        <small class="note">確定するまでは、何度でも入れ直せます。長い時間遊ぶときは、途中のチップを入れておくと暫定の順位に出ます</small>
+      </form>
+      <p id="cash-not-entered" class="muted" hidden>チップを入れられるのは、参加者だけです</p>
+
+      <h2>暫定の順位</h2>
+      <div class="card table-card">
+        <table class="standings cash-table">
+          <thead>
+            <tr><th class="col-rank">順位</th><th>名前</th><th class="col-num">チップ</th><th class="col-num">Rebuy</th><th class="col-num">Score</th></tr>
+          </thead>
+          <tbody id="cash-body"></tbody>
+        </table>
+      </div>
+      <p class="note admin-only">行を押すと、その人のチップを入力できます。来なかった人は × で外してください。</p>
+
+      {/* 遅れて来た人を足す（編集モード） */}
+      <form id="late-entry-form" class="card form-row admin-only" novalidate>
+        <label>
+          intra名で参加者を追加（編集モード）
+          <input id="late-entry-name" type="text" maxlength={30} autocomplete="off" placeholder="intra名" />
+          <small class="note">開催中でも、遅れて来た人を足せます</small>
+        </label>
+        <button type="submit" class="btn">追加</button>
+      </form>
+
+      <div class="admin-only admin-actions">
+        <button id="confirm-btn" type="button" class="btn btn-primary">チップを確定して順位を出す</button>
+        <button id="cash-reopen-btn" type="button" class="btn">受付に戻す</button>
+        <p class="note">確定できるのは、全員のチップが入っているときだけです。受付に戻せるのは、まだ誰もチップを入れていないときだけです</p>
+      </div>
+    </section>
+
     {/* 開催中：残っている人と、飛んだ人の順位 */}
     <section id="running-section" hidden>
       <h2>
@@ -94,6 +154,9 @@ export const EventPage = ({ id }: { id: number }) => (
       <h2>順位</h2>
       <div class="card table-card">
         <table class="standings">
+          <thead id="places-head" hidden>
+            <tr><th class="col-rank">順位</th><th>名前</th><th class="col-num">チップ</th><th class="col-num">Rebuy</th><th class="col-num">Score</th></tr>
+          </thead>
           <tbody id="places-body"></tbody>
         </table>
       </div>

@@ -181,3 +181,18 @@ export function validateTitleLook(value: unknown): Result<string | null | undefi
   if (!isCupType(value)) return { ok: false, error: '称号の型が正しくありません' }
   return { ok: true, value }
 }
+
+// イベントの形式（tourney：トーナメント、cash：キャッシュゲーム。空・送られてこなければ undefined＝変えない）
+export function validateEventFormat(value: unknown): Result<'tourney' | 'cash' | undefined> {
+  if (value === undefined || value === null || value === '') return { ok: true, value: undefined }
+  if (value !== 'tourney' && value !== 'cash') return { ok: false, error: 'イベントの形式が正しくありません' }
+  return { ok: true, value }
+}
+
+// 称号を渡す順位（1：優勝だけ、2：準優勝まで。送られてこなければ undefined＝変えない）
+export function validateTitlePlaces(value: unknown): Result<1 | 2 | undefined> {
+  if (value === undefined || value === null || value === '') return { ok: true, value: undefined }
+  const n = Number(value)
+  if (n !== 1 && n !== 2) return { ok: false, error: '称号を渡す順位は「優勝だけ」か「準優勝まで」から選んでください' }
+  return { ok: true, value: n }
+}

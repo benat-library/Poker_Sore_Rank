@@ -76,6 +76,17 @@ export const CupLookSelect = ({ id, kind }: { id: string; kind: 'event' | 'tour'
   )
 }
 
+// イベントの称号を何位まで渡すか（優勝だけ・準優勝まで）を選ぶ欄
+export const TitlePlacesSelect = ({ id }: { id: string }) => (
+  <label>
+    称号を渡す順位
+    <select id={id}>
+      <option value="2">準優勝まで（1位と2位）</option>
+      <option value="1">優勝だけ（1位）</option>
+    </select>
+  </label>
+)
+
 // ---- ホームの一覧の、半期ごとの切り替え（見出しの右の「‹ 期間 ›」。動かすのは public/home.js） ----
 // 日付（YYYY-MM-DD）または年月（YYYY-MM）が属する半期（例：2026-2）
 export const termOfDate = (date: string) => termOf(date.slice(0, 7))

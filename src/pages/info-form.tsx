@@ -1,7 +1,7 @@
 // 大会の情報（名前・開催日・募集上限）を変える欄（イベント・トーナメント共通。編集モードでだけ表示する）
 // description を付けると説明文の欄も出す
 // 入力値の読み込みと保存は common.js の fillInfoForm / bindInfoForm が行う
-import { CupLookSelect } from './parts'
+import { CupLookSelect, TitlePlacesSelect } from './parts'
 
 export const InfoForm = ({ label, kind, description = false }: { label: string; kind: 'event' | 'tour'; description?: boolean }) => (
   <details class="admin-only fold-section info-fold">
@@ -29,6 +29,17 @@ export const InfoForm = ({ label, kind, description = false }: { label: string; 
           <small class="note">改行はそのまま表示されます（1000文字まで）</small>
         </label>
       )}
+      {kind === 'event' && (
+        <label>
+          形式
+          <select id="info-format">
+            <option value="tourney">トーナメント（飛んだ順に順位が決まる）</option>
+            <option value="cash">キャッシュゲーム（チップで順位が決まる）</option>
+          </select>
+          <small class="note">変えられるのは受付中だけです</small>
+        </label>
+      )}
+      {kind === 'event' && <TitlePlacesSelect id="info-title-places" />}
       <label>
         称号に入れる大会名（空欄なら{label}名）
         <input id="info-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：初心者リング" />

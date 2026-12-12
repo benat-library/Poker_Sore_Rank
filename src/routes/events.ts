@@ -1,15 +1,18 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types'
 import { errorJson, parseId, readJson } from '../lib/http'
-import { validateBlinds, validateDescription, validateEventInfo, validateTitleLook, validateTitleName, validateUserName } from '../lib/validation'
-import { blindLevelsOf } from '../lib/rules'
+import { validateBlinds, validateDescription, validateEventFormat, validateEventInfo, validateFinalChips, validateRebuys, validateTitleLook, validateTitleName, validateTitlePlaces, validateUserName } from '../lib/validation'
+import { blindLevelsOf, cashScore, cashStartChips, placesByScore } from '../lib/rules'
 import { loadShownTitles, withTitles } from '../lib/title-store'
 import { auditStmt } from '../lib/audit'
 import { requireAdmin } from '../lib/session'
 import { foul } from '../lib/foul'
 
-// イベント（1日のリングトーナメント。リバイなしで飛んだら終わり）のAPI（/api/events）
-// 受付中（entry）：部員が申し込む → 開催中（running）：管理者が飛んだ順にタップして順位を決める → 終了（finished）
+// イベントのAPI（/api/events）。形式は2つ
+// ・トーナメント（tourney）：1日のリングトーナメント。リバイなしで飛んだら終わり
+//   受付中（entry）：部員が申し込む → 開催中（running）：管理者が飛んだ順にタップして順位を決める → 終了（finished）
+// ・キャッシュゲーム（cash）：1回だけの月間リング。最終チップと Rebuy 回数から Score を出す
+//   受付中 → 開催中：本人か管理者が、チップを暫定で何度でも入れ直せる（遅れて来た人は管理者が足せる）→ 管理者が確定すると、Score の順で順位が付いて終了
 // 申し込みのルールはトーナメントと同じ（本人の申し込みは競技ポーカー部のロールを持つ部員だけ、募集上限あり、管理者の手入力は上限を超えてもよい）
 const events = new Hono<AppEnv>()
 
@@ -25,12 +28,14 @@ type EventInfo = {
   blind_levels: string | null
   start_stack: number | null
   status: 'entry' | 'running' | 'finished'
+  format: 'tourney' | 'cash'
+  title_places: number
 }
-type Entry = { id: number; discord_id: string | null; user_name: string; place: number | null }
+type Entry = { id: number; discord_id: string | null; user_name: string; place: number | null; final_chips: number | null; rebuys: number | null }
 
 // 参加者の表示名（本人の申し込みは最新のニックネーム、手入力の参加者は入力した名前）
 const ENTRY_NAME = 'COALESCE(u.username, e.user_name)'
-const EVENT_COLUMNS = 'id, name, held_on, capacity, description, title_name, title_look, blind_minutes, blind_levels, start_stack, event_status AS status'
+const EVENT_COLUMNS = 'id, name, held_on, capacity, description, title_name, title_look, blind_minutes, blind_levels, start_stack, event_status AS status, event_format AS format, title_places'
 
 function findEvent(db: D1Database, id: number) {
   return db
@@ -40,7 +45,7 @@ function findEvent(db: D1Database, id: number) {
 }
 
 function entriesOf(db: D1Database, id: number) {
-  return db.prepare('SELECT id, discord_id, user_name, place FROM event_entries WHERE ranking_id = ? ORDER BY id').bind(id).all<Entry>()
+  return db.prepare('SELECT id, discord_id, user_name, place, final_chips, rebuys FROM event_entries WHERE ranking_id = ? ORDER BY id').bind(id).all<Entry>()
 }
 
 // イベントの詳細（参加者と順位、自分が申し込めるか）
@@ -50,7 +55,7 @@ events.get('/:id', async (c) => {
   const [event, entries, member] = await c.env.DB.batch([
     c.env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM rankings WHERE id = ? AND kind = 'event' AND deleted_at IS NULL`).bind(id),
     c.env.DB.prepare(
-      `SELECT e.id, e.discord_id, ${ENTRY_NAME} AS name, e.place, COALESCE(e.discord_id, 'name:' || e.user_name) AS player_key
+      `SELECT e.id, e.discord_id, ${ENTRY_NAME} AS name, e.place, e.final_chips, e.rebuys, COALESCE(e.discord_id, 'name:' || e.user_name) AS player_key
        FROM event_entries e LEFT JOIN users u ON u.discord_id = e.discord_id
        WHERE e.ranking_id = ? ORDER BY e.id`
     ).bind(id),
@@ -61,8 +66,14 @@ events.get('/:id', async (c) => {
   const ev = event.results[0] as EventInfo
   // 参加者の名前の上に出す称号
   const shown = await loadShownTitles(c.env.DB, (task) => c.executionCtx.waitUntil(task))
-  const list = withTitles(entries.results as { player_key: string }[], shown)
-  return c.json({ event: { ...ev, blind_levels: blindLevelsOf(ev.blind_levels) }, entries: list, can_enter: canEnter })
+  // キャッシュゲームは、チップを入れた人の Score を付けて返す（開催中は暫定）
+  const start = cashStartChips(ev.start_stack)
+  const rows = (entries.results as (Entry & { player_key: string })[]).map((e) => ({
+    ...e,
+    score: ev.format === 'cash' && e.final_chips !== null ? cashScore(e.final_chips, e.rebuys ?? 0, start) : null,
+  }))
+  const list = withTitles(rows, shown)
+  return c.json({ event: { ...ev, blind_levels: blindLevelsOf(ev.blind_levels), chips: ev.format === 'cash' ? { start, rebuy: start } : null }, entries: list, can_enter: canEnter })
 })
 
 // イベントの情報（名前・開催日・募集上限・説明文）の変更（管理者だけ。上限は今の参加人数より少なくしてもよい）
@@ -79,21 +90,31 @@ events.put('/:id', requireAdmin, async (c) => {
   if (!titleName.ok) return errorJson(c, 400, titleName.error)
   const titleLook = validateTitleLook(body.title_look)
   if (!titleLook.ok) return errorJson(c, 400, titleLook.error)
+  const titlePlaces = validateTitlePlaces(body.title_places)
+  if (!titlePlaces.ok) return errorJson(c, 400, titlePlaces.error)
+  const format = validateEventFormat(body.format)
+  if (!format.ok) return errorJson(c, 400, format.error)
   const ev = await findEvent(c.env.DB, id)
   if (!ev) return errorJson(c, 404, 'イベントが見つかりません')
-  // 説明文・称号に入れる大会名が送られてこなかったときは、今のものをそのまま残す
+  // 形式を変えられるのは受付中だけ（始まると、順位の決め方が変わってしまうため）
+  if (format.value !== undefined && format.value !== ev.format && ev.status !== 'entry') {
+    return errorJson(c, 400, '形式（トーナメント・キャッシュゲーム）を変えられるのは受付中だけです')
+  }
+  // 送られてこなかった項目は、今のものをそのまま残す
   const v = {
     ...info.value,
     description: desc.value === undefined ? ev.description : desc.value,
     title_name: titleName.value === undefined ? ev.title_name : titleName.value,
     title_look: titleLook.value === undefined ? ev.title_look : titleLook.value,
+    title_places: titlePlaces.value === undefined ? ev.title_places : titlePlaces.value,
+    format: format.value === undefined ? ev.format : format.value,
   }
   const actor = c.get('user').discord_id
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE rankings SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ?, title_look = ? WHERE id = ?')
-      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, v.title_look, id),
+    c.env.DB.prepare('UPDATE rankings SET name = ?, held_on = ?, capacity = ?, description = ?, title_name = ?, title_look = ?, title_places = ?, event_format = ? WHERE id = ?')
+      .bind(v.name, v.held_on, v.capacity, v.description, v.title_name, v.title_look, v.title_places, v.format, id),
     auditStmt(c.env.DB, actor, 'update', 'ranking', id,
-      { name: ev.name, held_on: ev.held_on, capacity: ev.capacity, description: ev.description, title_name: ev.title_name, title_look: ev.title_look }, { info: v }),
+      { name: ev.name, held_on: ev.held_on, capacity: ev.capacity, description: ev.description, title_name: ev.title_name, title_look: ev.title_look, title_places: ev.title_places, format: ev.format }, { info: v }),
   ])
   return c.json({ ok: true, ...v })
 })
@@ -126,9 +147,11 @@ events.post('/:id/entries', async (c) => {
   const body = (await readJson(c)) ?? {}
   const ev = await findEvent(c.env.DB, id)
   if (!ev) return errorJson(c, 404, 'イベントが見つかりません')
-  if (ev.status !== 'entry') return errorJson(c, 400, '申し込みの受付は終了しています')
-
   const user = c.get('user')
+  // キャッシュゲームは、開催中でも管理者が参加者を足せる（遅れて来た人のため）
+  const lateJoin = ev.format === 'cash' && ev.status === 'running' && user.is_admin && body.user_name !== undefined && body.user_name !== ''
+  if (ev.status !== 'entry' && !lateJoin) return errorJson(c, 400, '申し込みの受付は終了しています')
+
   let entry = { discord_id: user.discord_id as string | null, user_name: user.username }
   const byAdmin = body.user_name !== undefined && body.user_name !== ''
   if (byAdmin) {
@@ -182,12 +205,14 @@ events.delete('/:id/entries/:entryId', async (c) => {
   if (id === null || entryId === null) return errorJson(c, 400, 'IDが正しくありません')
   const ev = await findEvent(c.env.DB, id)
   if (!ev) return errorJson(c, 404, 'イベントが見つかりません')
-  if (ev.status !== 'entry') return errorJson(c, 400, '受付を締め切ったあとは取り消せません')
-  const entry = await c.env.DB.prepare('SELECT id, discord_id, user_name FROM event_entries WHERE id = ? AND ranking_id = ?')
-    .bind(entryId, id)
-    .first<{ id: number; discord_id: string | null; user_name: string }>()
-  if (!entry) return errorJson(c, 404, '申し込みが見つかりません')
   const user = c.get('user')
+  // キャッシュゲームは、開催中でも管理者が参加者を外せる（来なかった人のため）
+  const cashRunning = ev.format === 'cash' && ev.status === 'running' && user.is_admin
+  if (ev.status !== 'entry' && !cashRunning) return errorJson(c, 400, '受付を締め切ったあとは取り消せません')
+  const entry = await c.env.DB.prepare('SELECT id, discord_id, user_name, final_chips, rebuys FROM event_entries WHERE id = ? AND ranking_id = ?')
+    .bind(entryId, id)
+    .first<{ id: number; discord_id: string | null; user_name: string; final_chips: number | null; rebuys: number | null }>()
+  if (!entry) return errorJson(c, 404, '申し込みが見つかりません')
   if (!user.is_admin && entry.discord_id !== user.discord_id) return foul(c, '他の人のイベントの申し込みの取り消し')
 
   await c.env.DB.batch([
@@ -219,6 +244,10 @@ events.post('/:id/reopen', requireAdmin, async (c) => {
   if (ev.status !== 'running') return errorJson(c, 400, '開催中のときだけ受付に戻せます')
   const placed = await c.env.DB.prepare('SELECT 1 FROM event_entries WHERE ranking_id = ? AND place IS NOT NULL LIMIT 1').bind(id).first()
   if (placed) return errorJson(c, 400, '順位が入っているため受付に戻せません。先に「1つ戻す」で取り消してください')
+  if (ev.format === 'cash') {
+    const chips = await c.env.DB.prepare('SELECT 1 FROM event_entries WHERE ranking_id = ? AND final_chips IS NOT NULL LIMIT 1').bind(id).first()
+    if (chips) return errorJson(c, 400, 'チップが入っているため受付に戻せません')
+  }
   await setStatus(c.env.DB, c.get('user').discord_id, id, ev.status, 'entry')
   return c.json({ ok: true })
 })
@@ -239,6 +268,7 @@ events.post('/:id/bust', requireAdmin, async (c) => {
   if (entryId === null) return errorJson(c, 400, '参加者の指定が正しくありません')
   const ev = await findEvent(c.env.DB, id)
   if (!ev) return errorJson(c, 404, 'イベントが見つかりません')
+  if (ev.format === 'cash') return errorJson(c, 400, 'キャッシュゲームでは「飛んだ」を記録しません。チップを入れて確定してください')
   if (ev.status !== 'running') return errorJson(c, 400, '開催中のときだけ記録できます')
 
   const { results: entries } = await entriesOf(c.env.DB, id)
@@ -276,15 +306,94 @@ events.post('/:id/undo', requireAdmin, async (c) => {
   if (ev.status === 'entry') return errorJson(c, 400, 'まだ開催されていません')
 
   const { results: entries } = await entriesOf(c.env.DB, id)
+  const actor = c.get('user').discord_id
+  // キャッシュゲーム：確定を取り消して開催中に戻す（順位を外す。チップはそのまま残る）
+  if (ev.format === 'cash') {
+    if (ev.status !== 'finished') return errorJson(c, 400, 'まだ確定していません')
+    await c.env.DB.batch([
+      c.env.DB.prepare('UPDATE event_entries SET place = NULL WHERE ranking_id = ?').bind(id),
+      c.env.DB.prepare("UPDATE rankings SET event_status = 'running' WHERE id = ?").bind(id),
+      auditStmt(c.env.DB, actor, 'update', 'ranking', id, { status: 'finished' }, { status: 'running', unconfirm: true }),
+    ])
+    return c.json({ ok: true })
+  }
   const placed = entries.filter((e) => e.place !== null).sort((a, b) => (a.place as number) - (b.place as number))
   if (placed.length === 0) return errorJson(c, 400, '取り消す記録がありません')
   // 終了していれば1位と2位（最後に飛んだ人）、開催中なら最後に飛んだ人（いちばん順位の良い人）
   const undo = ev.status === 'finished' ? placed.filter((e) => e.place! <= 2) : [placed[0]]
-  const actor = c.get('user').discord_id
   await c.env.DB.batch([
     ...undo.map((e) => c.env.DB.prepare('UPDATE event_entries SET place = NULL WHERE id = ?').bind(e.id)),
     c.env.DB.prepare("UPDATE rankings SET event_status = 'running' WHERE id = ?").bind(id),
     auditStmt(c.env.DB, actor, 'update', 'ranking', id, { undo: undo.map((e) => ({ name: e.user_name, place: e.place })) }, null),
+  ])
+  return c.json({ ok: true })
+})
+
+// キャッシュゲーム：チップの入力（開催中だけ。本人の行か、管理者ならだれの行でも。確定までは何度でも入れ直せる）
+events.put('/:id/chips', async (c) => {
+  const id = parseId(c.req.param('id'))
+  if (id === null) return errorJson(c, 400, 'イベントIDが正しくありません')
+  const body = await readJson(c)
+  if (!body) return errorJson(c, 400, 'リクエストの形式が正しくありません')
+  const entryId = typeof body.entry_id === 'number' ? parseId(String(body.entry_id)) : null
+  if (entryId === null) return errorJson(c, 400, '参加者の指定が正しくありません')
+  const finalChips = validateFinalChips(body.final_chips)
+  if (!finalChips.ok) return errorJson(c, 400, finalChips.error)
+  const rebuys = validateRebuys(body.rebuys ?? 0)
+  if (!rebuys.ok) return errorJson(c, 400, rebuys.error)
+  const ev = await findEvent(c.env.DB, id)
+  if (!ev) return errorJson(c, 404, 'イベントが見つかりません')
+  if (ev.format !== 'cash') return errorJson(c, 400, 'チップを入れられるのはキャッシュゲームのイベントだけです')
+  if (ev.status === 'entry') return errorJson(c, 400, 'イベントが始まってから入れてください')
+  if (ev.status === 'finished') return errorJson(c, 400, '確定したあとは変えられません（管理者が確定を取り消すと、入れ直せます）')
+
+  const entry = await c.env.DB.prepare('SELECT id, discord_id, user_name, final_chips, rebuys FROM event_entries WHERE id = ? AND ranking_id = ?')
+    .bind(entryId, id)
+    .first<Entry>()
+  if (!entry) return errorJson(c, 404, '参加者が見つかりません')
+  const user = c.get('user')
+  if (!user.is_admin && entry.discord_id !== user.discord_id) return foul(c, '他の人のイベントのチップの入力')
+
+  const start = cashStartChips(ev.start_stack)
+  await c.env.DB.batch([
+    // 確定と同時に送られた入力は書き込まない（確定した順位と、残るチップがずれないように）
+    c.env.DB.prepare("UPDATE event_entries SET final_chips = ?, rebuys = ? WHERE id = ? AND EXISTS (SELECT 1 FROM rankings WHERE id = ? AND event_status = 'running')")
+      .bind(finalChips.value, rebuys.value, entryId, id),
+    auditStmt(c.env.DB, user.discord_id, 'update', 'ranking', id,
+      { chips: { name: entry.user_name, final_chips: entry.final_chips, rebuys: entry.rebuys } },
+      { chips: { name: entry.user_name, final_chips: finalChips.value, rebuys: rebuys.value } }),
+  ])
+  return c.json({ ok: true, score: cashScore(finalChips.value, rebuys.value, start) })
+})
+
+// キャッシュゲーム：確定（管理者だけ。全員のチップが入っているときだけ）。Score の大きい順に順位を付けて終了にする（同じ Score は同じ順位）
+events.post('/:id/confirm', requireAdmin, async (c) => {
+  const id = parseId(c.req.param('id'))
+  if (id === null) return errorJson(c, 400, 'イベントIDが正しくありません')
+  const ev = await findEvent(c.env.DB, id)
+  if (!ev) return errorJson(c, 404, 'イベントが見つかりません')
+  if (ev.format !== 'cash') return errorJson(c, 400, '確定するのはキャッシュゲームのイベントだけです')
+  if (ev.status !== 'running') return errorJson(c, 400, '開催中のときだけ確定できます')
+  const { results: entries } = await entriesOf(c.env.DB, id)
+  if (entries.length < 2) return errorJson(c, 400, '参加者が2人以上必要です')
+  const missing = entries.filter((e) => e.final_chips === null)
+  if (missing.length > 0) return errorJson(c, 400, `まだチップが入っていない人がいます（${missing.map((e) => e.user_name).join('、')}）。来なかった人は参加者から外してください`)
+
+  const start = cashStartChips(ev.start_stack)
+  const rows = entries.map((e) => ({ ...e, score: cashScore(e.final_chips!, e.rebuys ?? 0, start) }))
+  const places = placesByScore(rows)
+  const actor = c.get('user').discord_id
+  await c.env.DB.batch([
+    // 順位は1つの命令でまとめて書く（人数が多くても、1回の処理で送れる命令の数（50件）を超えないように）
+    c.env.DB.prepare(
+      `UPDATE event_entries SET place = (SELECT json_extract(j.value, '$.place') FROM json_each(?) j WHERE json_extract(j.value, '$.id') = event_entries.id)
+       WHERE ranking_id = ?`
+    ).bind(JSON.stringify(rows.map((r) => ({ id: r.id, place: places.get(r) }))), id),
+    c.env.DB.prepare("UPDATE rankings SET event_status = 'finished' WHERE id = ?").bind(id),
+    auditStmt(c.env.DB, actor, 'update', 'ranking', id, { status: 'running' }, {
+      status: 'finished',
+      confirm: rows.map((r) => ({ name: r.user_name, place: places.get(r), score: r.score })).sort((a, b) => a.place! - b.place!),
+    }),
   ])
   return c.json({ ok: true })
 })

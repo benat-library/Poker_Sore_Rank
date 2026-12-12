@@ -1,4 +1,4 @@
-// イベント画面：申し込み・参加者一覧、開催中の「飛んだ」の記録、順位の表示
+// イベント画面：申し込み・参加者一覧、開催中の「飛んだ」の記録（トーナメント）・チップの入力と確定（キャッシュゲーム）、順位の表示
 
 const eventId = document.getElementById('page').dataset.eventId;
 let data = null; // { event, entries, can_enter }
@@ -27,13 +27,17 @@ function render() {
   desc.textContent = ev.description || '';
   desc.hidden = !ev.description;
   document.title = `${ev.name} | ポーカー部`;
+  const cash = ev.format === 'cash';
+  document.getElementById('event-kind').textContent = cash ? 'イベント・キャッシュゲーム' : 'イベント・トーナメント';
   fillInfoForm(ev);
   showBlinds(ev);
   renderCapacity();
   document.getElementById('entry-section').hidden = ev.status !== 'entry';
-  document.getElementById('running-section').hidden = ev.status !== 'running';
+  document.getElementById('running-section').hidden = ev.status !== 'running' || cash;
+  document.getElementById('cash-section').hidden = ev.status !== 'running' || !cash;
   if (ev.status === 'entry') renderEntries();
-  if (ev.status === 'running') renderRemaining();
+  if (ev.status === 'running' && !cash) renderRemaining();
+  if (ev.status === 'running' && cash) renderCash();
   renderPlaces();
 }
 
@@ -195,20 +199,166 @@ document.getElementById('reopen-btn').addEventListener('click', () =>
   postAction('reopen', '申し込みの受付に戻しますか？', '受付に戻しました'));
 document.getElementById('undo-btn').addEventListener('click', () =>
   postAction('undo', '最後に記録した「飛んだ」を取り消しますか？', '1つ戻しました'));
-document.getElementById('undo-finished-btn').addEventListener('click', () =>
-  postAction('undo', '優勝と2位の記録を取り消して、開催中に戻しますか？', '開催中に戻しました'));
+document.getElementById('undo-finished-btn').addEventListener('click', () => {
+  if (data.event.format === 'cash') postAction('undo', '確定を取り消して、開催中に戻しますか？（チップはそのまま残り、入れ直せるようになります）', '開催中に戻しました');
+  else postAction('undo', '優勝と2位の記録を取り消して、開催中に戻しますか？', '開催中に戻しました');
+});
+
+// ---- キャッシュゲームの開催中：チップの入力と暫定の順位 ----
+
+let cashTarget = null; // チップを入れる参加者の ID
+let cashDirty = false; // 入力欄を書きかけか（書きかけのときは、読み直しても欄を入れ直さない）
+const cashChips = document.getElementById('cash-chips');
+const cashRebuys = document.getElementById('cash-rebuys');
+keepDigitsOnly(cashChips);
+keepDigitsOnly(cashRebuys);
+
+// Score の大きい順（同じ Score は同じ順位）。チップがまだの人は下に並べる
+function cashRanked() {
+  const done = data.entries.filter((e) => e.score !== null).sort((a, b) => b.score - a.score);
+  const rest = data.entries.filter((e) => e.score === null);
+  return [...done.map((e) => ({ ...e, rank: 1 + done.filter((o) => o.score > e.score).length })), ...rest.map((e) => ({ ...e, rank: null }))];
+}
+
+function renderCash() {
+  const { start, rebuy } = data.event.chips;
+  document.getElementById('cash-rule').textContent = `Score ＝ 最終チップ − スタート ${start} − Rebuy ${rebuy}×回数`;
+  const admin = isAdminMode();
+  const mine = myEntry();
+  // 入力する人：編集モードならだれでも（最初は自分か、いちばん上の人）、それ以外は自分だけ
+  if (!admin) cashTarget = mine ? mine.id : null;
+  else if (!data.entries.some((e) => e.id === cashTarget)) cashTarget = mine ? mine.id : data.entries[0]?.id ?? null;
+  const target = data.entries.find((e) => e.id === cashTarget);
+  document.getElementById('cash-form').hidden = !target;
+  document.getElementById('cash-not-entered').hidden = !!target;
+  document.getElementById('cash-me').hidden = admin;
+  document.getElementById('cash-me').textContent = target ? `${target.name} さんのチップ` : '';
+  const who = document.getElementById('cash-who');
+  who.replaceChildren(...data.entries.map((e) => el('option', { value: String(e.id) }, `${e.name}${e.score === null ? '（未入力）' : ''}`)));
+  if (target) who.value = String(target.id);
+  if (target && !cashDirty) fillCashForm(target);
+  updateCashPreview();
+
+  // 暫定の順位の表（編集モードでは、行を押すとその人を入力の欄に入れる）
+  document.getElementById('cash-body').replaceChildren(...cashRanked().map((e) => {
+    const row = el('tr', { class: `${e.player_key === me.id ? 'mine' : ''}${admin ? ' cash-pick' : ''}${e.id === cashTarget && admin ? ' picked' : ''}` },
+      el('td', { class: 'col-rank' }, e.rank ? el('span', { class: e.rank <= 3 ? `rank-chip rank-${e.rank}` : 'rank-chip' }, e.rank) : '-'),
+      el('td', { class: 'col-name' }, Titles.who(e.name, e.title, ''),
+        admin ? el('button', { type: 'button', class: 'tm-entry-remove', 'aria-label': `${e.name} さんを外す`, onclick: (ev) => { ev.stopPropagation(); removeEntry(e); } }, '×') : null),
+      el('td', { class: 'col-num' }, e.final_chips === null ? '未入力' : e.final_chips.toLocaleString('ja-JP')),
+      el('td', { class: 'col-num' }, e.final_chips === null ? '' : String(e.rebuys ?? 0)),
+      el('td', { class: `col-num ${e.score > 0 ? 'plus' : e.score < 0 ? 'minus' : ''}` }, e.score === null ? '' : formatAmount(e.score)));
+    if (admin) row.addEventListener('click', () => pickCash(e.id));
+    return row;
+  }));
+}
+
+function fillCashForm(entry) {
+  cashChips.value = entry.final_chips === null ? '' : String(entry.final_chips);
+  cashRebuys.value = String(entry.rebuys ?? 0);
+}
+
+function pickCash(id) {
+  cashTarget = id;
+  cashDirty = false;
+  renderCash();
+  document.getElementById('cash-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+document.getElementById('cash-who').addEventListener('change', (event) => {
+  cashTarget = Number(event.target.value);
+  cashDirty = false;
+  renderCash();
+});
+
+// Score の見込み（入力に合わせて計算して見せる）
+function updateCashPreview() {
+  const rule = data.event.chips;
+  const chips = cashChips.value === '' ? null : Number(cashChips.value);
+  const rebuys = Number(cashRebuys.value) || 0;
+  document.getElementById('cash-score').textContent = chips === null ? '-' : formatAmount(scoreFromChips(rule, chips, rebuys));
+  document.getElementById('cash-formula').textContent = chips === null ? '' : chipFormula(rule, chips, rebuys);
+}
+[cashChips, cashRebuys].forEach((input) => input.addEventListener('input', () => { cashDirty = true; updateCashPreview(); }));
+const stepRebuys = (d) => {
+  cashRebuys.value = String(Math.min(50, Math.max(0, (Number(cashRebuys.value) || 0) + d)));
+  cashDirty = true;
+  updateCashPreview();
+};
+document.getElementById('cash-rebuy-minus').addEventListener('click', () => stepRebuys(-1));
+document.getElementById('cash-rebuy-plus').addEventListener('click', () => stepRebuys(1));
+
+document.getElementById('cash-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (cashChips.value === '') {
+    showMessage('最終チップ数を入力してください', true);
+    return;
+  }
+  const button = event.target.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const target = data.entries.find((e) => e.id === cashTarget);
+    const result = await api('PUT', `/api/events/${eventId}/chips`, { entry_id: cashTarget, final_chips: Number(cashChips.value), rebuys: Number(cashRebuys.value) || 0 });
+    cashDirty = false;
+    showMessage(`${target ? target.name : ''} さんのチップを保存しました（Score ${formatAmount(result.score)}）`);
+    load();
+  } catch (e) {
+    showMessage(e.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// 編集モード：遅れて来た人を足す
+document.getElementById('late-entry-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const input = document.getElementById('late-entry-name');
+  if (!input.value.trim()) {
+    showMessage('intra名を入力してください', true);
+    return;
+  }
+  try {
+    if (!(await confirmLinkedUser(input.value.trim()))) return;
+    const result = await api('POST', `/api/events/${eventId}/entries`, { user_name: input.value.trim() });
+    showMessage(`${result.name} さんを追加しました`);
+    input.value = '';
+    load();
+  } catch (e) {
+    showMessage(e.message, true);
+  }
+});
+
+document.getElementById('confirm-btn').addEventListener('click', () => {
+  const missing = data.entries.filter((e) => e.score === null);
+  if (missing.length > 0) {
+    showMessage(`まだチップが入っていない人がいます（${missing.map((e) => e.name).join('、')}）`, true);
+    return;
+  }
+  const top = cashRanked().filter((e) => e.rank === 1).map((e) => e.name).join('・');
+  postAction('confirm', `今のチップで確定して、順位を出しますか？（1位は ${top} さん）`, '確定しました');
+});
+document.getElementById('cash-reopen-btn').addEventListener('click', () =>
+  postAction('reopen', '申し込みの受付に戻しますか？', '受付に戻しました'));
 
 // ---- 順位（開催中は飛んだ人、終了後は全員と表彰台） ----
 
 function renderPlaces() {
   const placed = data.entries.filter((e) => e.place !== null).sort((a, b) => a.place - b.place);
   const finished = data.event.status === 'finished';
+  // キャッシュゲームは、チップ・Rebuy・Score の列も出す
+  const cash = data.event.format === 'cash';
   document.getElementById('places-section').hidden = placed.length === 0;
+  document.getElementById('places-head').hidden = !cash;
   document.getElementById('finished-actions').hidden = !finished;
+  document.getElementById('undo-finished-btn').textContent = cash ? '確定を取り消す（開催中に戻す）' : '1つ戻す（開催中に戻す）';
   document.getElementById('places-body').replaceChildren(...placed.map((e) =>
     el('tr', { class: e.player_key === me.id ? 'mine' : '' },
       el('td', { class: 'col-rank' }, el('span', { class: e.place <= 3 ? `rank-chip rank-${e.place}` : 'rank-chip' }, e.place)),
-      el('td', { class: 'col-name' }, Titles.who(e.name, e.title, ''))
+      el('td', { class: 'col-name' }, Titles.who(e.name, e.title, '')),
+      ...(cash ? [
+        el('td', { class: 'col-num' }, e.final_chips === null ? '' : e.final_chips.toLocaleString('ja-JP')),
+        el('td', { class: 'col-num' }, String(e.rebuys ?? 0)),
+        el('td', { class: `col-num ${e.score > 0 ? 'plus' : e.score < 0 ? 'minus' : ''}` }, e.score === null ? '' : formatAmount(e.score)),
+      ] : [])
     )));
 
   // 表彰台（終了後だけ。トーナメント画面と同じ見た目）
@@ -216,10 +366,11 @@ function renderPlaces() {
   podium.hidden = !finished;
   if (!finished) return;
   const STEP = { 1: 'first', 2: 'second', 3: 'third' };
+  // キャッシュゲームは同じ順位が2人以上のこともあるので、その順位の人を全員出す
   podium.replaceChildren(...[2, 1, 3].map((place) => {
-    const r = placed.find((e) => e.place === place);
-    return el('div', { class: `tm-podium-step ${STEP[place]}${r ? '' : ' empty'}` },
-      el('div', { class: 'tm-podium-names' }, r ? el('div', { class: r.player_key === me.id ? 'mine' : '' }, r.name) : null),
+    const rs = placed.filter((e) => e.place === place);
+    return el('div', { class: `tm-podium-step ${STEP[place]}${rs.length ? '' : ' empty'}` },
+      el('div', { class: 'tm-podium-names' }, ...rs.map((r) => el('div', { class: r.player_key === me.id ? 'mine' : '' }, r.name))),
       el('div', { class: 'tm-podium-block' }, `${place}位`));
   }));
 }

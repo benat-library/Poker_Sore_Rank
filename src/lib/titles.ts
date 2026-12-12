@@ -21,8 +21,9 @@ export type RingInfo = { id: number; period: string; closed: boolean; closed_on:
 // 半期（label：例「2026前期」、periods：含む年月、valid_to：半期王者の称号を使える最後の日＝次の半期が確定する前の日）
 export type TermInfo = { term: string; label: string; periods: string[]; closed: boolean; closed_on: string; valid_to: string }
 
-// イベントの参加（place：順位。飛ぶまでは null。players：参加人数）
-export type EventEntry = { id: number; name: string; date: string; status: string; player_key: string; place: number | null; players: number; look: string | null }
+// イベントの参加（place：順位。トーナメントは飛ぶまで、キャッシュゲームは確定するまで null。players：参加人数）
+// format：tourney（トーナメント）か cash（キャッシュゲーム）。title_places：称号を渡す順位（1 なら優勝だけ、2 なら準優勝まで）。どちらも書かなければ tourney・2
+export type EventEntry = { id: number; name: string; date: string; status: string; player_key: string; place: number | null; players: number; look: string | null; format?: string; title_places?: number }
 
 // 1on1 トーナメントの参加と対戦
 export type TourEntry = { id: number; name: string; date: string; status: string; entry_id: number; player_key: string; look: string | null }
@@ -46,7 +47,7 @@ export type TitleInput = {
 
 // 札の型（デザイン）。metal：勝ちの段、wa：参加の段、ribbon：偉業、prism：特別な3つ、wappen：続けて出る、
 // neon：月間1位の回数、sash：期間限定、ticket：イベント・1on1（ユニーク）、dot：ネタ枠
-export type Family = 'metal' | 'wa' | 'ribbon' | 'prism' | 'wappen' | 'neon' | 'sash' | 'ticket' | 'dot' | 'vs' | 'plaque' | 'pennant' | 'medal'
+export type Family = 'metal' | 'wa' | 'ribbon' | 'prism' | 'wappen' | 'neon' | 'sash' | 'ticket' | 'dot' | 'vs' | 'plaque' | 'pennant' | 'medal' | 'noshi'
 
 export type Title = {
   key: string // 称号を見分けるキー（例：win:5、ring-king:2026-10）
@@ -126,7 +127,7 @@ export const PLATES = [
 export const NO_TITLE = 'none' // 「付けない」を選んだとき
 
 // 計算のしかた（称号の条件や期間など）を変えたら1つ増やす。本番に出すと、次に画面が開かれたときに全員分を自動で作り直す
-export const TITLE_LOGIC = 3
+export const TITLE_LOGIC = 4
 
 // 作り直しの状態（title_state の1行）
 // version：記録が変わるたびに増える。built_version・built_logic・built_on：最後に作り直したときの version・TITLE_LOGIC・日付
@@ -147,6 +148,7 @@ export const CUP_TYPES = [
   { key: 'yuki', name: 'チケット（雪）', family: 'ticket' },
   { key: 'trump', name: 'チケット（トランプ）', family: 'ticket' },
   { key: 'navy-stripe', name: 'チケット（紺ストライプ）', family: 'ticket' },
+  { key: 'xmas', name: 'チケット（クリスマス）', family: 'ticket' },
   { key: 'vs-red', name: '対戦チケット（赤）', family: 'vs' },
   { key: 'vs-navy', name: '対戦チケット（紺）', family: 'vs' },
   { key: 'vs-green', name: '対戦チケット（緑）', family: 'vs' },
@@ -154,6 +156,7 @@ export const CUP_TYPES = [
   { key: 'plaque', name: '銘板', family: 'plaque' },
   { key: 'pennant', name: 'ペナント', family: 'pennant' },
   { key: 'medal', name: 'メダル', family: 'medal' },
+  { key: 'noshi', name: '祝儀袋（お正月）', family: 'noshi' },
 ] as const
 // 型を選ばなかったときの型
 export const DEFAULT_EVENT_LOOK = 'normal'
@@ -362,13 +365,16 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     }
   }
 
-  // イベント（終了したものの優勝・準優勝。一番槍は順位が付いた時点で）
+  // イベント（終了したものの優勝・準優勝。準優勝は、称号を準優勝まで渡すイベントだけ）
+  // キャッシュゲームは Score が同じなら同じ順位なので、優勝・準優勝が2人以上になることもある
+  // 一番槍はトーナメントだけ（順位が付いた時点で）
   for (const e of input.events) {
     const [y, m] = e.date.split('-')
     const ticket = { ...cupLook(e.look, DEFAULT_EVENT_LOOK), icon: 'trophy', ym: [y, m] as [string, string], on: e.date }
+    const places = e.title_places ?? 2
     if (e.status === 'finished' && e.place === 1) add(e.player_key, { ...ticket, rank: 1, key: `event:${e.id}:win`, label: `${e.name} 優勝`, cond: `イベント「${e.name}」で優勝`, weight: 88 })
-    if (e.status === 'finished' && e.place === 2) add(e.player_key, { ...ticket, rank: 2, key: `event:${e.id}:final`, label: `${e.name} 準優勝`, cond: `イベント「${e.name}」で準優勝`, weight: 84 })
-    if (e.place !== null && e.place === e.players && e.players >= 2) add(e.player_key, { key: `first-out:${e.id}`, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ', weight: 5, on: e.date })
+    if (e.status === 'finished' && e.place === 2 && places >= 2) add(e.player_key, { ...ticket, rank: 2, key: `event:${e.id}:final`, label: `${e.name} 準優勝`, cond: `イベント「${e.name}」で準優勝`, weight: 84 })
+    if (e.format !== 'cash' && e.place !== null && e.place === e.players && e.players >= 2) add(e.player_key, { key: `first-out:${e.id}`, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ', weight: 5, on: e.date })
   }
 
   // 1on1 トーナメント（決勝に進んだ2人は「決勝進出」。終了したら勝者は「優勝」、負けた人は「準優勝」に変わる）

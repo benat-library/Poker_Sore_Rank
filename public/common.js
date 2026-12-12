@@ -248,6 +248,11 @@ function fillInfoForm(info) {
   document.getElementById('info-title-name').value = info.title_name || '';
   const look = document.getElementById('info-title-look');
   look.value = info.title_look || look.dataset.default;
+  // イベントだけの欄（形式・称号を渡す順位）
+  const format = document.getElementById('info-format');
+  if (format) format.value = info.format || 'tourney';
+  const places = document.getElementById('info-title-places');
+  if (places) places.value = String(info.title_places ?? 2);
 }
 
 // ---- ブラインドストラクチャー（イベント・トーナメント共通） ----
@@ -352,6 +357,9 @@ function bindInfoForm(path, done) {
         ...(desc ? { description: desc.value } : {}),
         title_name: document.getElementById('info-title-name').value,
         title_look: document.getElementById('info-title-look').value,
+        // イベントだけの欄（形式・称号を渡す順位）があるときだけ送る
+        ...(document.getElementById('info-format') ? { format: document.getElementById('info-format').value } : {}),
+        ...(document.getElementById('info-title-places') ? { title_places: document.getElementById('info-title-places').value } : {}),
       });
       showMessage('保存しました');
       form.closest('details').open = false;

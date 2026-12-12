@@ -40,6 +40,7 @@
       case 'plaque': return ['Zen Old Mincho', 'Cinzel'];
       case 'pennant': return ['Zen Kaku Gothic New', 'Cinzel'];
       case 'medal': return ['Murecho', 'Cinzel'];
+      case 'noshi': return ['Zen Old Mincho', 'Cinzel'];
       case 'dot': return ['DotGothic16'];
       case 'sash': return ['Shippori Mincho'];
       default: return [];
@@ -82,6 +83,7 @@
 <symbol id="tt-f-cal" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 5h18v16H3zM3 8.6h18v1H3zM6 11.5h3v3H6zM10.5 11.5h3v3h-3zM15 11.5h3v3h-3zM6 16h3v3H6zM10.5 16h3v3h-3z"/><path d="M7 2h2v4.5H7zM15 2h2v4.5h-2z"/></symbol>
 <symbol id="tt-f-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></symbol>
 <symbol id="tt-f-trophy" viewBox="0 0 24 24"><path d="M7 3h10v5.5a5 5 0 0 1-10 0zM7 4.5H3.5V6c0 2.6 1.6 4.4 4 4.6V9.1C6 8.9 5.1 7.7 5.1 6.1H7zM17 4.5h3.5V6c0 2.6-1.6 4.4-4 4.6V9.1c1.5-.2 2.4-1.4 2.4-3H17zM10.8 13.3h2.4l.6 3.7h-3.6zM7.5 18h9v3h-9z"/></symbol>
+<symbol id="tt-f-xtree" viewBox="0 0 24 28"><path style="fill:var(--ttree)" d="M12 4.5 6.2 11.5h3L4.2 18h3.6L2.5 24.5h19L16.2 18h3.6l-5-6.5h3z"/><rect style="fill:var(--ttrunk)" x="10.4" y="24.5" width="3.2" height="3.2"/><path style="fill:var(--tstar)" d="M12 0l1.1 2.3 2.5.3-1.8 1.7.5 2.5L12 5.6 9.7 6.8l.5-2.5L8.4 2.6l2.5-.3z"/><g style="fill:var(--tball)"><circle cx="10" cy="10.5" r="1"/><circle cx="14.2" cy="14.6" r="1.1"/><circle cx="8.6" cy="16.6" r="1.1"/><circle cx="15.6" cy="21.2" r="1.2"/><circle cx="10.2" cy="22.2" r="1.2"/></g></symbol>
 <symbol id="tt-n-crown" viewBox="0 0 24 24"><path d="M3.5 17 5 8l4.4 4L12 5l2.6 7L19 8l1.5 9zM3.5 19.5h17"/></symbol>`;
   function ensureSprite() {
     if (document.getElementById('tt-sprite')) return;
@@ -153,9 +155,11 @@
         const [y, m] = t.ym || ['', ''];
         // ロイヤルフラッシュ：金の箔押しの文字と、10・J・Q・K・A のトランプの扇
         const royal = look === 'royal';
-        const text = royal ? `<span class="tt-c tt-t tt-rt-txt" data-t="${L}">${L}</span><span class="tt-rt-fan" aria-hidden="true"><i>10</i><i>J</i><i>Q</i><i>K</i><i>A</i></span>` : `<span class="tt-c tt-rt-txt">${L}</span>`;
+        // クリスマス：文字の右にツリー
+        const tree = look === 'xmas' ? `<span class="tt-rt-tree" aria-hidden="true">${icon('xtree')}</span>` : '';
+        const text = royal ? `<span class="tt-c tt-t tt-rt-txt" data-t="${L}">${L}</span><span class="tt-rt-fan" aria-hidden="true"><i>10</i><i>J</i><i>Q</i><i>K</i><i>A</i></span>` : `<span class="tt-c tt-rt-txt">${L}</span>${tree}`;
         // 大会の称号の型（紙の色と柄）。ノーマルは優勝がクリーム色、準優勝が青い紙。tt-rk-1・2 で金と銀を分ける
-        const TICKET = { normal: [t.rank === 2 ? 'blue' : 'cream', ''], sakura: ['sakura', 'sakura'], hanabi: ['hanabi', 'hanabi'], momiji: ['momiji', 'momiji'], yuki: ['yuki', 'yuki'], trump: ['cream', 'trump'], 'navy-stripe': ['navy', 'stripe'] };
+        const TICKET = { normal: [t.rank === 2 ? 'blue' : 'cream', ''], sakura: ['sakura', 'sakura'], hanabi: ['hanabi', 'hanabi'], momiji: ['momiji', 'momiji'], yuki: ['yuki', 'yuki'], trump: ['cream', 'trump'], 'navy-stripe': ['navy', 'stripe'], xmas: ['xmas', 'xmas'] };
         const [paper, pat] = TICKET[look] || [look, ''];
         const cls = `tt-rt tt-rt-${paper}${pat ? ` tt-rt-p-${pat}` : ''}${t.rank ? ` tt-rk-${t.rank}` : ''}`;
         return `<span class="${cls}"><span class="tt-rt-in"><span class="tt-rt-stub"><span class="tt-c tt-rt-y">${esc(y)}</span><span class="tt-c tt-rt-m">${esc(m)}</span></span><span class="tt-rt-main">${text}</span></span></span>`;
@@ -178,6 +182,11 @@
         const [y, m] = t.ym || ['', ''];
         const rank = t.rank === 2 ? 2 : 1;
         return `<span class="tt-md tt-md-${rank}"><span class="tt-md-coin"><span class="tt-c">${rank}</span></span><span class="tt-md-band"><span class="tt-c tt-md-txt">${L}</span><span class="tt-c tt-md-date">${esc(y)}.${esc(m)}</span></span></span>`;
+      }
+      case 'noshi': {
+        // 祝儀袋（お正月）：熨斗・大会名・水引・年月
+        const [y, m] = t.ym || ['', ''];
+        return `<span class="tt-ns tt-ns-${t.rank === 2 ? 2 : 1}"><span class="tt-ns-in"><span class="tt-ns-noshi"></span><span class="tt-c tt-ns-txt">${L}</span><span class="tt-ns-mizu"></span><span class="tt-ns-date"><span class="tt-c">${esc(y)}</span><span class="tt-c">${esc(m)}</span></span></span></span>`;
       }
       case 'dot':
         return `<span class="tt-rp tt-rp-${look}"><span class="tt-rp-w"><span class="tt-rp-b"><span class="tt-rp-ico">${pixelSvg(t.icon)}</span><span class="tt-c tt-rp-txt">${L}</span></span></span></span>`;

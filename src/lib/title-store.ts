@@ -39,7 +39,7 @@ function titleInputStatements(db: D1Database) {
     // 始まったイベントの参加（順位が付いていない人も含む）
     db.prepare(
       `SELECT r.id, COALESCE(r.title_name, r.name) AS name, COALESCE(r.held_on, substr(r.created_at, 1, 10)) AS date, r.event_status AS status, r.title_look AS look,
-         ${EVENT_KEY} AS player_key, er.place, (SELECT COUNT(*) FROM event_entries x WHERE x.ranking_id = r.id) AS players
+         r.event_format AS format, r.title_places, ${EVENT_KEY} AS player_key, er.place, (SELECT COUNT(*) FROM event_entries x WHERE x.ranking_id = r.id) AS players
        FROM event_entries er JOIN rankings r ON r.id = er.ranking_id
        WHERE r.kind = 'event' AND r.deleted_at IS NULL AND r.event_status IN ('running', 'finished')`
     ),

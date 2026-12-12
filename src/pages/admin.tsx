@@ -1,4 +1,4 @@
-import { CupLookSelect } from './parts'
+import { CupLookSelect, TitlePlacesSelect } from './parts'
 // 管理者ページ：リング・大会の作成と削除、過去の記録のひも付け、削除したものの復元、操作履歴（データは admin.js が取得・描画する）
 // 他の人の記録の修正や結果入力は、それぞれの画面で「編集モード」をオンにして行う
 export const AdminPage = () => (
@@ -35,6 +35,14 @@ export const AdminPage = () => (
         イベント名
         <input id="ranking-name" type="text" maxlength={50} placeholder="例：秋の部内イベント" />
       </label>
+      <label id="format-field" hidden>
+        形式
+        <select id="ranking-format">
+          <option value="tourney">トーナメント（飛んだ順に順位が決まる）</option>
+          <option value="cash">キャッシュゲーム（チップで順位が決まる）</option>
+        </select>
+        <small class="note">キャッシュゲームは、月間リングと同じ計算（最終チップ − スタート − Rebuy分）を1回だけ行います。スタートスタックはイベント画面のブラインドの欄で決めます（決めなければ 200）</small>
+      </label>
       <label id="held-on-field" hidden>
         開催日（未定なら空欄）
         <input id="ranking-held-on" type="date" />
@@ -52,13 +60,16 @@ export const AdminPage = () => (
         優勝・準優勝の称号の型
         <CupLookSelect id="ranking-title-look" kind="event" />
       </label>
+      <div id="title-places-field" hidden>
+        <TitlePlacesSelect id="ranking-title-places" />
+      </div>
       <label id="title-name-field" hidden>
         称号に入れる大会名（空欄ならイベント名）
         <input id="ranking-title-name" type="text" maxlength={10} autocomplete="off" placeholder="例：初心者リング" />
         <small class="note">優勝・準優勝の称号は「この名前＋優勝」になります（10文字まで）。短いほうがスマホで見やすくなります。あとから大会画面の編集モードでも変えられます</small>
       </label>
       <small id="event-note" class="note" hidden>
-        作成すると申し込みの受付が始まります。当日はイベントの画面で編集モードをオンにして「受付を締め切って開始する」を押し、飛んだ（抜けた）人を順にタップすると順位が決まります。
+        作成すると申し込みの受付が始まります。当日はイベントの画面で編集モードをオンにして「受付を締め切って開始する」を押します。トーナメントは、飛んだ（抜けた）人を順にタップすると順位が決まります。キャッシュゲームは、本人か管理者がチップを入れ（途中で何度でも入れ直せます）、最後に管理者が「チップを確定して順位を出す」を押すと順位が決まります。
       </small>
       <button type="submit" class="btn btn-primary">作成</button>
     </form>

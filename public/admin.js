@@ -33,6 +33,8 @@ document.querySelectorAll('.segment').forEach((btn) => {
     document.getElementById('description-field').hidden = kind !== 'event';
     document.getElementById('title-name-field').hidden = kind !== 'event';
     document.getElementById('title-look-field').hidden = kind !== 'event';
+    document.getElementById('format-field').hidden = kind !== 'event';
+    document.getElementById('title-places-field').hidden = kind !== 'event';
     document.getElementById('event-note').hidden = kind !== 'event';
   });
 });
@@ -50,7 +52,8 @@ document.getElementById('create-form').addEventListener('submit', async (event) 
     const titleNameInput = document.getElementById('ranking-title-name');
     const body = kind === 'monthly'
       ? { kind, period: periodInput.value }
-      : { kind, name: nameInput.value, held_on: heldOnInput.value, capacity: capacityInput.value, description: descriptionInput.value, title_name: titleNameInput.value, title_look: document.getElementById('ranking-title-look').value };
+      : { kind, name: nameInput.value, held_on: heldOnInput.value, capacity: capacityInput.value, description: descriptionInput.value, title_name: titleNameInput.value, title_look: document.getElementById('ranking-title-look').value,
+        format: document.getElementById('ranking-format').value, title_places: document.getElementById('ranking-title-places').value };
     const created = await api('POST', '/api/rankings', body);
     nameInput.value = '';
     heldOnInput.value = '';
@@ -58,6 +61,8 @@ document.getElementById('create-form').addEventListener('submit', async (event) 
     descriptionInput.value = '';
     titleNameInput.value = '';
     document.getElementById('ranking-title-look').value = document.getElementById('ranking-title-look').dataset.default;
+    document.getElementById('ranking-format').value = 'tourney';
+    document.getElementById('ranking-title-places').value = '2';
     showMessage(`「${created.name}」を作成しました`);
     loadRankings();
     loadLogs(1);
@@ -404,6 +409,10 @@ function describeLog(log, before, after) {
     // イベントの申し込み・進行
     if (log.action === 'create' && a.entry) return `イベント${name}に ${a.entry.user_name} さんの申し込みを追加`;
     if (log.action === 'delete' && b.entry) return `イベント${name}の ${b.entry.user_name} さんの申し込みを取り消し`;
+    // キャッシュゲームのチップ・確定・確定の取り消し（「開始」より先に見る。確定の取り消しも status が running になるため）
+    if (log.action === 'update' && a.chips) return `イベント${name}で ${a.chips.name} さんのチップを ${a.chips.final_chips}（Rebuy ${a.chips.rebuys}回）に${b.chips && b.chips.final_chips !== null ? '変更' : '入力'}`;
+    if (log.action === 'update' && a.confirm) return `イベント${name}のチップを確定（1位 ${a.confirm.filter((r) => r.place === 1).map((r) => r.name).join('・')} さん）`;
+    if (log.action === 'update' && a.unconfirm) return `イベント${name}の確定を取り消して開催中に戻した`;
     if (log.action === 'update' && a.status === 'running') return `イベント${name}の受付を締め切って開始`;
     if (log.action === 'update' && a.status === 'entry') return `イベント${name}を申し込み受付に戻した`;
     if (log.action === 'update' && a.bust) return `イベント${name}で ${a.bust} さんが ${a.place}位${a.winner ? `、${a.winner} さんが優勝` : ''}`;

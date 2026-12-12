@@ -1020,3 +1020,10 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 #me-body { overflow-anchor: none; }
 .tt-unknown-en { font-family: "Cinzel", Georgia, serif; letter-spacing: 0.12em; }
 
+
+/* ---- キャッシュゲームのイベント ---- */
+.standings .col-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cash-table th, .cash-table td { padding: 10px 6px; }
+.cash-pick { cursor: pointer; }
+.cash-pick.picked td { background: var(--soft); }
+.cash-me { margin: 0; font-weight: bold; }

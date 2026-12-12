@@ -27,3 +27,19 @@ export function blindLevelsOf(json: string | null): [number, number][] {
     return BLIND_LEVELS
   }
 }
+
+// ---- キャッシュゲームのイベント ----
+// 月間リングと同じ計算で、1回だけのもの。スタートスタック（大会ごとに設定。未設定なら月間リングと同じ200）が、初期チップと Rebuy 1回分のチップになる
+export function cashStartChips(startStack: number | null): number {
+  return startStack ?? START_CHIPS
+}
+export function cashScore(finalChips: number, rebuys: number, start: number): number {
+  return finalChips - start - start * rebuys
+}
+
+// Score の大きい順の順位（同じ Score は同じ順位。例：1位, 2位, 2位, 4位）
+export function placesByScore<T extends { score: number }>(rows: T[]): Map<T, number> {
+  const places = new Map<T, number>()
+  for (const row of rows) places.set(row, 1 + rows.filter((other) => other.score > row.score).length)
+  return places
+}

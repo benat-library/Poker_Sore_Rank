@@ -326,3 +326,43 @@ test('作り直しが必要か：記録が変わった・計算のしかたが�
   assert.equal(needsRebuild(ok, '2026-12-04'), true)
   assert.equal(needsRebuild({ ...ok, built_on: '2026-12-04' }, '2026-12-04'), false)
 })
+
+test('イベントの称号を優勝だけにすると、2位には準優勝が付かない', () => {
+  const base = { id: 8, name: '年末リング', date: '2026-12-26', status: 'finished', players: 3, look: null }
+  const events = [
+    { ...base, player_key: 'a', place: 1, title_places: 1 },
+    { ...base, player_key: 'b', place: 2, title_places: 1 },
+    { ...base, player_key: 'c', place: 3, title_places: 1 },
+  ]
+  const t = computeTitles(input({ events }))
+  assert.deepEqual(keys(t, 'a'), ['event:8:win'])
+  assert.equal(t.get('b'), undefined)
+  // 準優勝まで（2）にすると付く
+  const two = computeTitles(input({ events: events.map((e) => ({ ...e, title_places: 2 })) }))
+  assert.deepEqual(keys(two, 'b'), ['event:8:final'])
+})
+
+test('キャッシュゲームのイベント：同じ順位の人はどちらも付く。最下位でも一番槍は付かない', () => {
+  const base = { id: 9, name: '聖夜杯', date: '2026-12-24', status: 'finished', players: 4, look: null, format: 'cash' }
+  const t = computeTitles(input({ events: [
+    { ...base, player_key: 'a', place: 1 },
+    { ...base, player_key: 'b', place: 2 },
+    { ...base, player_key: 'c', place: 2 },
+    { ...base, player_key: 'd', place: 4 },
+  ] }))
+  assert.deepEqual(keys(t, 'a'), ['event:9:win'])
+  assert.deepEqual(keys(t, 'b'), ['event:9:final'])
+  assert.deepEqual(keys(t, 'c'), ['event:9:final'])
+  assert.equal(t.get('d'), undefined)
+  // 確定する前（開催中）は何も付かない
+  const running = computeTitles(input({ events: [{ ...base, status: 'running', player_key: 'a', place: null }] }))
+  assert.equal(running.get('a'), undefined)
+})
+
+test('季節の大会の型：クリスマスはチケット、お正月は祝儀袋の札で付く', () => {
+  const base = { id: 4, name: '聖夜杯', date: '2026-12-24', status: 'finished', players: 2 }
+  const xmas = computeTitles(input({ events: [{ ...base, player_key: 'a', place: 1, look: 'xmas' }] }))
+  assert.deepEqual([xmas.get('a')![0].family, xmas.get('a')![0].look], ['ticket', 'xmas'])
+  const noshi = computeTitles(input({ events: [{ ...base, player_key: 'a', place: 2, look: 'noshi' }] }))
+  assert.deepEqual([noshi.get('a')![0].family, noshi.get('a')![0].look, noshi.get('a')![0].rank], ['noshi', 'noshi', 2])
+})
