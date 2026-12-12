@@ -14,7 +14,7 @@
     'Yuji Boku': 'Yuji+Boku',
     'Yuji Syuku': 'Yuji+Syuku',
     'Kaisei Tokumin': 'Kaisei+Tokumin:wght@800',
-    Murecho: 'Murecho:wght@800',
+    Murecho: 'Murecho:wght@500;800', // 500 は順位表の小さなメダルの札用
     'Yusei Magic': 'Yusei+Magic',
     'Zen Maru Gothic': 'Zen+Maru+Gothic:wght@500',
     'New Tegomin': 'New+Tegomin',

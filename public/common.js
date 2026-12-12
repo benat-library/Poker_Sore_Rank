@@ -455,7 +455,7 @@ function standingRow(row, rank, nameNode, mine) {
   const plate = window.Titles ? Titles.plateClass(row.plate) : '';
   const badge = window.Titles ? Titles.badge(row.title) : null;
   return el('div', { class: ['rrow', plate, plate ? 'tt-np-cut' : '', mine ? 'mine' : ''].filter(Boolean).join(' '), role: 'row' },
-    badge ? el('div', { class: 'rr-title tt-small' }, badge) : null,
+    el('div', { class: 'rr-title tt-small tt-mini' }, badge), // 称号がなくても段はとる（行の高さをそろえる）
     el('span', { class: 'rr-rank', role: 'cell' }, el('span', { class: rank <= 3 ? `rank-chip rank-${rank}` : 'rank-chip' }, rank)),
     el('span', { class: 'rr-name', role: 'cell' }, nameNode),
     el('span', { class: `rr-num rr-score ${amountClass(row.total)}`, role: 'cell' }, formatAmount(row.total)),

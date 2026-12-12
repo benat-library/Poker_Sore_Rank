@@ -158,7 +158,7 @@ function entryClass(entry) {
   return ['tm-entry', entry.discord_id === me.id ? 'mine' : '', plate, plate ? 'tt-np-cut' : ''].filter(Boolean).join(' ');
 }
 
-// 順位の1行（月間リングの順位表と同じ形）。上の段に称号、下の段に順位・名前・Score・×
+// 順位の1行（月間リングの順位表と同じ形）。名前の真上に小さな称号の段（称号がない人も段はとって、高さをそろえる）
 // キャッシュゲームは名前の下にチップと Rebuy、右に Score を出す。ネームプレートを選んだ人は、行全体がその色の板になる
 // pick：名前を押したとき（編集モードでチップを入れる人を選ぶ）、remove：× を押したとき（来なかった人を外す）
 function eventRow(e, rank, { pick = null, remove = null, picked = false } = {}) {
@@ -168,7 +168,7 @@ function eventRow(e, rank, { pick = null, remove = null, picked = false } = {}) 
   const name = pick ? el('button', { type: 'button', class: 'name-btn', onclick: pick }, e.name) : el('span', null, e.name);
   const sub = cash ? el('small', { class: 'ev-chips' }, e.final_chips === null ? 'チップ未入力' : `チップ ${e.final_chips.toLocaleString('ja-JP')} ・ Rebuy ${e.rebuys ?? 0}`) : null;
   return el('div', { class: ['rrow', 'ev-row', plate, plate ? 'tt-np-cut' : '', e.player_key === me.id ? 'mine' : '', picked ? 'picked' : ''].filter(Boolean).join(' '), role: 'row' },
-    badge ? el('div', { class: 'rr-title tt-small' }, badge) : null,
+    el('div', { class: 'rr-title tt-small tt-mini' }, badge),
     el('span', { class: 'rr-rank', role: 'cell' }, rank ? el('span', { class: rank <= 3 ? `rank-chip rank-${rank}` : 'rank-chip' }, rank) : el('span', { class: 'rank-chip' }, '-')),
     el('span', { class: 'rr-name', role: 'cell' }, name, sub),
     el('span', { class: `rr-num rr-score ${cash && e.score !== null ? amountClass(e.score) : ''}`, role: 'cell' }, cash && e.score !== null ? formatAmount(e.score) : ''),
