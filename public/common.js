@@ -525,3 +525,15 @@ root.querySelectorAll('.term-sw').forEach((sw) => {
   });
 });
 }
+
+// ---- 説明の「?」アイコン（parts.tsx の Help） ----
+// 押すと、すぐ後ろの説明（.help-pop）を開け閉めする。ボタンが入力欄の名前（label）の中にあっても、入力欄には移らない
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('.help-btn');
+  if (!button) return;
+  event.preventDefault();
+  const pop = button.nextElementSibling;
+  if (!pop || !pop.classList.contains('help-pop')) return;
+  pop.hidden = !pop.hidden;
+  button.setAttribute('aria-expanded', String(!pop.hidden));
+});

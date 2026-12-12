@@ -1,4 +1,5 @@
 import { InfoForm } from './info-form'
+import { FieldTitle, Help } from './parts'
 import { BlindStructure } from './blinds'
 
 // トーナメント画面：申し込み・参加者一覧・トーナメント表・結果（データは tournament.js が取得・描画する）
@@ -68,11 +69,10 @@ export const TournamentPage = ({ id }: { id: number }) => (
       {/* 編集モードでは、intra名を手入力して参加者を追加できる */}
       <form id="add-entry-form" class="card form-row admin-only" novalidate>
         <label>
-          intra名で参加者を追加（編集モード）
+          <FieldTitle title="intra名で参加者を追加（編集モード）">
+            intra名は<b>完全一致</b>で判定します（大文字・小文字も区別）。ログインしたことのある部員と一致すれば、その部員として登録します（一致しないときは、追加の前に注意が出ます）。<b>募集上限を超えても</b>追加できます。
+          </FieldTitle>
           <input id="add-entry-name" type="text" maxlength={30} autocomplete="off" placeholder="intra名" />
-          <small class="note">
-            intra名は完全一致で判定します（大文字・小文字も区別）。ログインしたことのある部員と一致すれば、その部員として登録します（一致しないときは、追加の前に注意が出ます）。募集上限を超えても追加できます
-          </small>
         </label>
         <button type="submit" class="btn">追加</button>
       </form>
@@ -85,15 +85,19 @@ export const TournamentPage = ({ id }: { id: number }) => (
     {/* 組み合わせ作成後 */}
     <section id="bracket-section" hidden>
       <div id="result" class="tm-result" hidden></div>
-      <h2>トーナメント表</h2>
-      <p class="note admin-only">編集モードでは、勝った人の名前をタップすると結果を入れられます（もう一度タップで取り消し）。</p>
+      <h2 class="with-help">
+        トーナメント表
+        <span class="admin-only">
+          <Help>編集モードでは、<b>勝った人の名前をタップ</b>すると結果を入れられます（もう一度タップで取り消し）。</Help>
+        </span>
+      </h2>
       <div class="bk-scroll">
         <div id="bracket" class="bk"></div>
       </div>
       <div class="admin-only admin-actions">
         <button id="redraw-btn" type="button" class="btn">組み合わせを作り直す</button>
         <button id="reopen-btn" type="button" class="btn">受付に戻す</button>
-        <p class="note">作り直し・受付に戻すのは、結果をまだ1つも入れていないときだけできます</p>
+        <div class="help-line"><Help text="説明">作り直し・受付に戻すのは、<b>結果をまだ1つも入れていないとき</b>だけできます。</Help></div>
       </div>
     </section>
 

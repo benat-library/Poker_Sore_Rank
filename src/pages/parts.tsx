@@ -76,6 +76,26 @@ export const CupLookSelect = ({ id, kind }: { id: string; kind: 'event' | 'tour'
   )
 }
 
+// 説明の「?」アイコン。押すと、すぐ下に説明が開く（もう一度押すと閉じる。開け閉めは common.js）
+// 見出しや入力欄の名前の横に置く。text を付けると「? 説明」のような横長のボタンになる（折りたたみの中の説明用）
+export const Help = ({ children, text }: { children: unknown; text?: string }) => (
+  <>
+    <button type="button" class={text ? 'help-btn help-btn-wide' : 'help-btn'} aria-expanded="false" aria-label={text ?? '説明を見る'}>
+      <span aria-hidden="true">?</span>
+      {text && <span class="help-btn-text">{text}</span>}
+    </button>
+    <span class="help-pop" hidden>{children}</span>
+  </>
+)
+
+// 入力欄の名前と「?」を1行に並べる（説明は名前の下に開く）
+export const FieldTitle = ({ title, children }: { title: string; children?: unknown }) => (
+  <span class="field-title">
+    {title}
+    {children ? <Help>{children}</Help> : null}
+  </span>
+)
+
 // イベントの称号を何位まで渡すか（準優勝まで・優勝だけ・称号なし）を選ぶ欄
 export const TitlePlacesSelect = ({ id }: { id: string }) => (
   <label>

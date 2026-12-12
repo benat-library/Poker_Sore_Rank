@@ -1043,3 +1043,25 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .tm-entry.tt-np { border-color: transparent; color: var(--nm); }
 .tm-entry.tt-np .tm-entry-name, .tm-entry.tt-np .ev-bust-btn { color: var(--nm); }
 .tm-entry.tt-np .tm-entry-remove { background: rgba(0, 0, 0, 0.18); color: var(--nm); }
+
+/* ---- 説明の「?」アイコンと、押すと開く説明（parts.tsx の Help） ---- */
+/* 見出し・入力欄の名前の横に小さな丸い「?」。説明は、その下に1行分の幅で開く */
+.with-help, .field-title { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.help-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0;
+  width: 22px; height: 22px; padding: 0; border: 1.5px solid currentColor; border-radius: 50%;
+  background: transparent; color: inherit; opacity: .7; font-family: inherit; font-size: 0.75rem; font-weight: 800; line-height: 1; cursor: pointer;
+}
+.with-help > .admin-only { display: contents; }
+.help-btn[aria-expanded="true"] { opacity: 1; background: var(--gold); border-color: var(--gold); color: #2a1f00; }
+.help-btn-wide { width: auto; padding: 0 10px 0 8px; border-radius: 999px; }
+.help-btn-text { font-weight: bold; font-size: 0.78rem; }
+.help-pop {
+  display: block; flex-basis: 100%; margin: 6px 0 2px; padding: 9px 12px; border-radius: 8px; border-left: 3px solid var(--gold);
+  background: #f6f4ee; color: var(--ink-sub); font-size: 0.82rem; font-weight: normal; line-height: 1.65; letter-spacing: 0; text-align: left;
+}
+.help-pop b { color: var(--ink); font-weight: 800; }
+.help-pop ul { margin: 0; padding-left: 1.1em; }
+.help-pop li + li { margin-top: 4px; }
+.help-line { margin: 4px 0 8px; color: var(--on-felt-muted); }
+.card .help-line, .admin-actions .help-line { color: var(--muted); }

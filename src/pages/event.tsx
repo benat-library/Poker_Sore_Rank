@@ -3,6 +3,7 @@
 // キャッシュゲーム：受付中：申し込み → 開催中：本人か管理者がチップを暫定で入れる → 管理者が確定 → 終了：順位を表示
 
 import { InfoForm } from './info-form'
+import { FieldTitle, Help } from './parts'
 import { BlindStructure } from './blinds'
 
 // 星の絵（イベントの印。線で描く）
@@ -62,11 +63,10 @@ export const EventPage = ({ id }: { id: number }) => (
       {/* 編集モードでは、intra名を手入力して参加者を追加できる */}
       <form id="add-entry-form" class="card form-row admin-only" novalidate>
         <label>
-          intra名で参加者を追加（編集モード）
+          <FieldTitle title="intra名で参加者を追加（編集モード）">
+            intra名は<b>完全一致</b>で判定します（大文字・小文字も区別）。ログインしたことのある部員と一致すれば、その部員として登録します（一致しないときは、追加の前に注意が出ます）。<b>募集上限を超えても</b>追加できます。
+          </FieldTitle>
           <input id="add-entry-name" type="text" maxlength={30} autocomplete="off" placeholder="intra名" />
-          <small class="note">
-            intra名は完全一致で判定します（大文字・小文字も区別）。ログインしたことのある部員と一致すれば、その部員として登録します（一致しないときは、追加の前に注意が出ます）。募集上限を超えても追加できます
-          </small>
         </label>
         <button type="submit" class="btn">追加</button>
       </form>
@@ -78,7 +78,12 @@ export const EventPage = ({ id }: { id: number }) => (
 
     {/* キャッシュゲームの開催中：チップの入力と暫定の順位 */}
     <section id="cash-section" hidden>
-      <h2>チップの入力</h2>
+      <h2 class="with-help">
+        チップの入力
+        <Help>
+          <b>確定するまでは、何度でも入れ直せます</b>。長い時間遊ぶときは、途中のチップを入れておくと暫定の順位に出ます。
+        </Help>
+      </h2>
       <form id="cash-form" class="card form-row" novalidate>
         <p id="cash-rule" class="note"></p>
         <label id="cash-who-field" class="admin-only">
@@ -103,11 +108,20 @@ export const EventPage = ({ id }: { id: number }) => (
           <span id="cash-formula" class="note"></span>
         </div>
         <button type="submit" class="btn btn-primary">保存（暫定）</button>
-        <small class="note">確定するまでは、何度でも入れ直せます。長い時間遊ぶときは、途中のチップを入れておくと暫定の順位に出ます</small>
       </form>
       <p id="cash-not-entered" class="muted" hidden>チップを入れられるのは、参加者だけです</p>
 
-      <h2>暫定の順位</h2>
+      <h2 class="with-help">
+        暫定の順位
+        <span class="admin-only">
+          <Help>
+            <ul>
+              <li><b>名前を押す</b>と、その人のチップを入力できます。</li>
+              <li>来なかった人は、右の <b>×</b> で外します。</li>
+            </ul>
+          </Help>
+        </span>
+      </h2>
       <div class="card table-card">
         <div class="rank-list" role="table" aria-label="暫定の順位">
           <div class="rank-head ev-head" role="row">
@@ -119,14 +133,12 @@ export const EventPage = ({ id }: { id: number }) => (
           <div id="cash-body" class="rank-rows"></div>
         </div>
       </div>
-      <p class="note admin-only">名前を押すと、その人のチップを入力できます。来なかった人は右の × で外してください。</p>
 
       {/* 遅れて来た人を足す（編集モード） */}
       <form id="late-entry-form" class="card form-row admin-only" novalidate>
         <label>
-          intra名で参加者を追加（編集モード）
+          <FieldTitle title="intra名で参加者を追加（編集モード）">開催中でも、<b>遅れて来た人</b>を足せます。</FieldTitle>
           <input id="late-entry-name" type="text" maxlength={30} autocomplete="off" placeholder="intra名" />
-          <small class="note">開催中でも、遅れて来た人を足せます</small>
         </label>
         <button type="submit" class="btn">追加</button>
       </form>
@@ -134,7 +146,12 @@ export const EventPage = ({ id }: { id: number }) => (
       <div class="admin-only admin-actions">
         <button id="confirm-btn" type="button" class="btn btn-primary">チップを確定して順位を出す</button>
         <button id="cash-reopen-btn" type="button" class="btn">受付に戻す</button>
-        <p class="note">確定できるのは、全員のチップが入っているときだけです。受付に戻せるのは、まだ誰もチップを入れていないときだけです</p>
+        <div class="help-line"><Help text="説明">
+          <ul>
+            <li>確定できるのは、<b>全員のチップが入っているとき</b>だけです。</li>
+            <li>受付に戻せるのは、<b>まだ誰もチップを入れていないとき</b>だけです。</li>
+          </ul>
+        </Help></div>
       </div>
     </section>
 
@@ -143,12 +160,16 @@ export const EventPage = ({ id }: { id: number }) => (
       <h2>
         残り <span id="remaining-count"></span>人
       </h2>
-      <p class="note admin-only">飛んだ人をタップしてください。最初に飛んだ人が最下位になり、最後の1人が決まると自動で1位になって終了します。</p>
       <ul id="remaining-list" class="tm-entries entries-vertical ev-remaining"></ul>
       <div class="admin-only admin-actions">
         <button id="undo-btn" type="button" class="btn">1つ戻す</button>
         <button id="reopen-btn" type="button" class="btn">受付に戻す</button>
-        <p class="note">受付に戻せるのは、まだ誰も飛んでいないときだけです</p>
+        <div class="help-line"><Help text="説明">
+          <ul>
+            <li><b>飛んだ人をタップ</b>します。最初に飛んだ人が最下位になり、最後の1人が決まると自動で1位になって終了します。</li>
+            <li>受付に戻せるのは、<b>まだ誰も飛んでいないとき</b>だけです。</li>
+          </ul>
+        </Help></div>
       </div>
     </section>
 

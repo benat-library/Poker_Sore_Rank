@@ -36,7 +36,6 @@ document.querySelectorAll('.segment').forEach((btn) => {
     document.getElementById('format-field').hidden = kind !== 'event';
     showStartStackField();
     document.getElementById('title-places-field').hidden = kind !== 'event';
-    document.getElementById('event-note').hidden = kind !== 'event';
   });
 });
 periodInput.value = todayString().slice(0, 7);
