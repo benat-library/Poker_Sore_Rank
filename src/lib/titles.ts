@@ -22,7 +22,7 @@ export type RingInfo = { id: number; period: string; closed: boolean; closed_on:
 export type TermInfo = { term: string; label: string; periods: string[]; closed: boolean; closed_on: string; valid_to: string }
 
 // イベントの参加（place：順位。トーナメントは飛ぶまで、キャッシュゲームは確定するまで null。players：参加人数）
-// format：tourney（トーナメント）か cash（キャッシュゲーム）。title_places：称号を渡す順位（1 なら優勝だけ、2 なら準優勝まで）。どちらも書かなければ tourney・2
+// format：tourney（トーナメント）か cash（キャッシュゲーム）。title_places：称号を渡す順位（0 なら称号なし、1 なら優勝だけ、2 なら準優勝まで）。どちらも書かなければ tourney・2
 export type EventEntry = { id: number; name: string; date: string; status: string; player_key: string; place: number | null; players: number; look: string | null; format?: string; title_places?: number }
 
 // 1on1 トーナメントの参加と対戦
@@ -372,7 +372,7 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
     const [y, m] = e.date.split('-')
     const ticket = { ...cupLook(e.look, DEFAULT_EVENT_LOOK), icon: 'trophy', ym: [y, m] as [string, string], on: e.date }
     const places = e.title_places ?? 2
-    if (e.status === 'finished' && e.place === 1) add(e.player_key, { ...ticket, rank: 1, key: `event:${e.id}:win`, label: `${e.name} 優勝`, cond: `イベント「${e.name}」で優勝`, weight: 88 })
+    if (e.status === 'finished' && e.place === 1 && places >= 1) add(e.player_key, { ...ticket, rank: 1, key: `event:${e.id}:win`, label: `${e.name} 優勝`, cond: `イベント「${e.name}」で優勝`, weight: 88 })
     if (e.status === 'finished' && e.place === 2 && places >= 2) add(e.player_key, { ...ticket, rank: 2, key: `event:${e.id}:final`, label: `${e.name} 準優勝`, cond: `イベント「${e.name}」で準優勝`, weight: 84 })
     if (e.format !== 'cash' && e.place !== null && e.place === e.players && e.players >= 2) add(e.player_key, { key: `first-out:${e.id}`, label: '一番槍', family: 'dot', look: 'first-out', icon: 'first-out', cond: 'イベントで最初に飛ぶ', weight: 5, on: e.date })
   }

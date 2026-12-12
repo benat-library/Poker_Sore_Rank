@@ -189,11 +189,11 @@ export function validateEventFormat(value: unknown): Result<'tourney' | 'cash' |
   return { ok: true, value }
 }
 
-// 称号を渡す順位（1：優勝だけ、2：準優勝まで。送られてこなければ undefined＝変えない）
-export function validateTitlePlaces(value: unknown): Result<1 | 2 | undefined> {
+// 称号を渡す順位（0：称号なし、1：優勝だけ、2：準優勝まで。送られてこなければ undefined＝変えない）
+export function validateTitlePlaces(value: unknown): Result<0 | 1 | 2 | undefined> {
   if (value === undefined || value === null || value === '') return { ok: true, value: undefined }
   const n = Number(value)
-  if (n !== 1 && n !== 2) return { ok: false, error: '称号を渡す順位は「優勝だけ」か「準優勝まで」から選んでください' }
+  if (n !== 0 && n !== 1 && n !== 2) return { ok: false, error: '称号は「準優勝まで」「優勝だけ」「称号なし」から選んでください'}
   return { ok: true, value: n }
 }
 

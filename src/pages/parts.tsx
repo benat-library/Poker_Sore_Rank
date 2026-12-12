@@ -76,13 +76,14 @@ export const CupLookSelect = ({ id, kind }: { id: string; kind: 'event' | 'tour'
   )
 }
 
-// イベントの称号を何位まで渡すか（優勝だけ・準優勝まで）を選ぶ欄
+// イベントの称号を何位まで渡すか（準優勝まで・優勝だけ・称号なし）を選ぶ欄
 export const TitlePlacesSelect = ({ id }: { id: string }) => (
   <label>
     称号を渡す順位
     <select id={id}>
       <option value="2">準優勝まで（1位と2位）</option>
       <option value="1">優勝だけ（1位）</option>
+      <option value="0">称号なし</option>
     </select>
   </label>
 )

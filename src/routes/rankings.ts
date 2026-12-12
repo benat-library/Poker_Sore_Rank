@@ -67,7 +67,7 @@ rankings.post('/', requireAdmin, async (c) => {
   let titleName: string | null = null
   let titleLook: string | null = null
   let format: 'tourney' | 'cash' = 'tourney'
-  let titlePlaces: 1 | 2 = 2
+  let titlePlaces: 0 | 1 | 2 = 2
   let startStack: number | null = null
   if (kind.value === 'monthly') {
     const p = validatePeriod(body.period)

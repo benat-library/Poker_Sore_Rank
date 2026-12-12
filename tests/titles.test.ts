@@ -366,3 +366,10 @@ test('季節の大会の型：クリスマスはチケット、お正月は祝�
   const noshi = computeTitles(input({ events: [{ ...base, player_key: 'a', place: 2, look: 'noshi' }] }))
   assert.deepEqual([noshi.get('a')![0].family, noshi.get('a')![0].look, noshi.get('a')![0].rank], ['noshi', 'noshi', 2])
 })
+
+test('イベントの称号を「称号なし」にすると、優勝にも付かない（一番槍は付く）', () => {
+  const base = { id: 10, name: '練習会', date: '2026-12-27', status: 'finished', players: 2, look: null, title_places: 0 }
+  const t = computeTitles(input({ events: [{ ...base, player_key: 'a', place: 1 }, { ...base, player_key: 'b', place: 2 }] }))
+  assert.equal(t.get('a'), undefined)
+  assert.deepEqual(keys(t, 'b'), ['first-out:10'])
+})
