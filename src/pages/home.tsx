@@ -16,7 +16,7 @@ type Champion = Awaited<ReturnType<typeof latestRingChampion>>
 export type HomeData = { rankings: Ranking[]; tournaments: Tournament[]; half: Half; champion: Champion }
 
 // 見出し（左に丸いアイコン、下にひとこと説明。説明は無くてもよい）
-const SectionHead = ({ kind, title, sub, children, extra }: { kind: string; title: string; sub?: string; children: unknown; extra?: unknown }) => (
+const SectionHead = ({ kind, title, sub, children, extra }: { kind: string; title: string; sub?: unknown; children: unknown; extra?: unknown }) => (
   <div class="home-head">
     <span class={`home-icon home-icon-${kind}`} aria-hidden="true">
       {children}
@@ -125,6 +125,14 @@ const RingSaturdays = ({ r }: { r: Ranking }) => {
   )
 }
 
+// イベントの形式の色の見本（カードには形式を書かず、左端の帯の色で分ける）
+const EventLegend = () => (
+  <span class="ev-legend">
+    <span class="ev-legend-item"><i class="ev-dot" />トーナメント</span>
+    <span class="ev-legend-item"><i class="ev-dot ev-dot-cash" />キャッシュゲーム</span>
+  </span>
+)
+
 // イベント1件分
 const EventItem = ({ r, term, show }: { r: Ranking & { event_status?: keyof typeof STATUS; event_format?: string; capacity?: number | null; entered?: number }; term: string; show: string }) => {
   const [label, cls] = STATUS[r.event_status ?? 'entry'] ?? STATUS.entry
@@ -133,14 +141,15 @@ const EventItem = ({ r, term, show }: { r: Ranking & { event_status?: keyof type
   const date = r.held_on ? `開催日 ${formatDay(r.held_on)}` : '開催日 未定'
   const people = [count, r.entered ? '申し込み済み' : ''].filter(Boolean)
   return (
-    <li class="card list-item ev-card" data-term={term} hidden={term !== show}>
+    <li class={r.event_format === 'cash' ? 'card list-item ev-card ev-card-cash' : 'card list-item ev-card'} data-term={term} hidden={term !== show}>
       <a class="list-link ev-link" href={`/event/${r.id}`}>
         <div class="ev-main">
           <div class="list-title">
             <span class={`badge ${cls}`}>{label}</span>
             {r.name}
+            <span class="sr-only">（{r.event_format === 'cash' ? 'キャッシュゲーム' : 'トーナメント'}）</span>
           </div>
-          <div class="list-meta">{[r.event_format === 'cash' ? 'キャッシュゲーム' : 'トーナメント', date].join(' ・ ')}</div>
+          <div class="list-meta">{date}</div>
           <div class="list-meta">{people.join(' ・ ')}</div>
         </div>
         {r.winner && (
@@ -257,7 +266,7 @@ export const HomePage = ({ data, me }: { data: HomeData; me: string }) => {
 
       {/* イベント（1つもなければ見出しごと隠す） */}
       <section id="event-section" class="home-section" hidden={events.length === 0}>
-        <SectionHead kind="event" title="イベント" extra={<TermSwitch target="event-list" terms={eventT.terms} current={eventT.latest} />}>
+        <SectionHead kind="event" title="イベント" sub={<EventLegend />} extra={<TermSwitch target="event-list" terms={eventT.terms} current={eventT.latest} />}>
           <IconEvent />
         </SectionHead>
         <ul id="event-list" class="list term-list">
