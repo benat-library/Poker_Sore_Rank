@@ -45,6 +45,8 @@ export type TitleInput = {
   // 管理者が手で渡した称号（kind：royal はロイヤルフラッシュ、special は特別賞）
   manual: { id: number; player_key: string; kind: string; label: string; on: string }[]
   startChips: number
+  // この日（YYYY-MM-DD）より前の戦だけ、1戦ごとの順位で決まる称号に数える（入力の途中で、先に入れた人が1位になるのを防ぐ）
+  settledBefore: string
 }
 
 // ---- 称号 ----
@@ -131,15 +133,16 @@ export const PLATES = [
 export const NO_TITLE = 'none' // 「付けない」を選んだとき
 
 // 計算のしかた（称号の条件や期間など）を変えたら1つ増やす。本番に出すと、次に画面が開かれたときに全員分を自動で作り直す
-export const TITLE_LOGIC = 4
+export const TITLE_LOGIC = 5
 
 // 作り直しの状態（title_state の1行）
 // version：記録が変わるたびに増える。built_version・built_logic・built_on：最後に作り直したときの version・TITLE_LOGIC・日付
 export type TitleState = { version: number; built_version: number; built_logic: number; built_on: string }
 
-// 作り直しが必要か。記録が変わったのに作り直せていない（途中で失敗した）、計算のしかたが変わった、最後の作り直しのあとに確定日（lastClosed）が来た、のどれか
-export function needsRebuild(state: TitleState, lastClosed: string): boolean {
-  return state.built_version !== state.version || state.built_logic !== TITLE_LOGIC || state.built_on < lastClosed
+// 作り直しが必要か。記録が変わったのに作り直せていない（途中で失敗した）、計算のしかたが変わった、最後の作り直しのあとに日が変わった、のどれか
+// day：称号の計算に使う「今日」（period.ts の titleDayJst）。日が変わったら作り直す（前の日の戦の順位が決まり、確定日も来るため）
+export function needsRebuild(state: TitleState, day: string): boolean {
+  return state.built_version !== state.version || state.built_logic !== TITLE_LOGIC || state.built_on < day
 }
 
 // 大会の称号の型（大会ごとに、作るときに選ぶ。どの型も優勝と準優勝の見た目を1組ずつ持つ）
@@ -262,8 +265,11 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
   }
 
   for (const [player, list] of gamesByPlayer) {
+    // 順位で決まる称号（勝ちの段・一発勝負・三連勝・あと一歩）は、順位が決まった戦（settledBefore より前の日）だけで数える
+    const settled = list.filter((g) => g.played_on < input.settledBefore)
+
     // 勝ちの段・参加の段
-    const firsts = list.filter((g) => g.rank === 1)
+    const firsts = settled.filter((g) => g.rank === 1)
     for (const step of WIN_STEPS) {
       if (firsts.length >= step.n) {
         add(player, { key: `win:${step.n}`, label: step.label, family: 'metal', look: step.look, icon: step.icon, sub: step.sub, cond: `月間リングで1位 ${step.n}回`, weight: step.weight, on: firsts[step.n - 1].played_on })
@@ -277,11 +283,12 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
 
     // 偉業（1戦で決まるもの）。取り込んだ過去の記録で Rebuy が分からない日は、Rebuy の条件では数えない
     const first = (pred: (g: Game) => boolean) => list.find(pred)?.played_on ?? null
+    const firstSettled = (pred: (g: Game) => boolean) => settled.find(pred)?.played_on ?? null
     const feats: [string, string, string, string, string, number, string | null][] = [
-      ['oneshot', '一発勝負', 'violet', 'bolt', 'リバイ0回で1位', 55, first((g) => g.rank === 1 && g.rebuys === 0)],
+      ['oneshot', '一発勝負', 'violet', 'bolt', 'リバイ0回で1位', 55, firstSettled((g) => g.rank === 1 && g.rebuys === 0)],
       ['phoenix', '不死鳥', 'crimson', 'flame', 'リバイ3回以上してから、プラスで終える', 54, first((g) => (g.rebuys ?? 0) >= 3 && g.amount > 0)],
       ['triple', 'トリプルアップ', 'emerald', 'stack', `リバイなしで、最終チップ ${input.startChips * 3} 以上`, 53, first((g) => g.rebuys === 0 && g.final_chips !== null && g.final_chips >= input.startChips * 3)],
-      ['three-wins', '三連勝', 'navy', 'stars', '出た戦で3回続けて1位', 56, streakReached(list.map((g) => ({ ok: g.rank === 1, on: g.played_on })), 3)],
+      ['three-wins', '三連勝', 'navy', 'stars', '出た戦で3回続けて1位', 56, streakReached(settled.map((g) => ({ ok: g.rank === 1, on: g.played_on })), 3)],
       ['steady', '安定株', 'teal', 'chart', '出た戦で5回続けてプラス', 50, streakReached(list.map((g) => ({ ok: g.amount > 0, on: g.played_on })), 5)],
       // 安定株・不沈艦の逆（くすんだダメ版のリボン）。0 はマイナスに数えない
       ['bolo', 'ボロ株', 'bolo', 'chartdown', '出た戦で5回続けてマイナス', 48, streakReached(list.map((g) => ({ ok: g.amount < 0, on: g.played_on })), 5)],
@@ -324,7 +331,7 @@ export function computeTitles(input: TitleInput): Map<string, Title[]> {
       ['even', 'プラマイゼロ', 'Score ちょうど 0 で終える', first((g) => g.amount === 0)],
       ['repdigit', 'ゾロ目', '最終チップが 111・222・333…', first((g) => g.final_chips !== null && isRepdigit(g.final_chips))],
       ['seven', 'ラッキー7', '最終チップが 777', first((g) => g.final_chips === 777)],
-      ['so-close', 'あと一歩', '1位と1点差の2位', first((g) => g.rank === 2 && g.amount === g.top - 1)],
+      ['so-close', 'あと一歩', '1位と1点差の2位', firstSettled((g) => g.rank === 2 && g.amount === g.top - 1)],
     ]
     // 前の戦から60日以上あいた戦（日付が同じ並びの戦は飛ばす。日付を数にするのは日付が変わったときだけ）
     let back: Game | undefined

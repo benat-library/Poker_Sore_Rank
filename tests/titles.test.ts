@@ -2,13 +2,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { computeTitles, pickShown, isRepdigit, isPlate, needsRebuild, TITLE_LOGIC, type DayRow, type TitleInput, type RingInfo } from '../src/lib/titles.ts'
+import { titleDayJst } from '../src/lib/period.ts'
 
 // 1戦分の記録を作る（指定しなかった項目は、ふつうの値）
 function day(player: string, played_on: string, amount: number, extra: Partial<DayRow> = {}): DayRow {
   return { ranking_id: 1, period: played_on.slice(0, 7), played_on, player_key: player, amount, rebuys: 0, final_chips: 200 + amount, ...extra }
 }
 function input(parts: Partial<TitleInput>): TitleInput {
-  return { days: [], rings: [], terms: [], events: [], tourEntries: [], tourMatches: [], lateNight: [], manual: [], startChips: 200, ...parts }
+  return { days: [], rings: [], terms: [], events: [], tourEntries: [], tourMatches: [], lateNight: [], manual: [], startChips: 200, settledBefore: '9999-12-31', ...parts }
 }
 const keys = (map: Map<string, { key: string }[]>, player: string) => (map.get(player) ?? []).map((t) => t.key).sort()
 // n 戦分の日付（2026-04-01 から1日ずつ）
@@ -315,16 +316,37 @@ test('大会の称号の型：選んだ型で付く。選んでいない・お�
   assert.deepEqual([tour.get('p2')![0].look, tour.get('p2')![0].rank], ['vs-red', 2])
 })
 
-test('作り直しが必要か：記録が変わった・計算のしかたが変わった・確定日が来た', () => {
+test('作り直しが必要か：記録が変わった・計算のしかたが変わった・称号の日付が変わった', () => {
   const ok = { version: 5, built_version: 5, built_logic: TITLE_LOGIC, built_on: '2026-12-01' }
-  assert.equal(needsRebuild(ok, '2026-11-04'), false)
+  assert.equal(needsRebuild(ok, '2026-12-01'), false)
   // 記録が変わったのに作り直せていない（作り直しが途中で失敗した）
-  assert.equal(needsRebuild({ ...ok, version: 6 }, '2026-11-04'), true)
+  assert.equal(needsRebuild({ ...ok, version: 6 }, '2026-12-01'), true)
   // 計算のしかたを変えて本番に出した（足した列の初期値 0 も含む）
-  assert.equal(needsRebuild({ ...ok, built_logic: 0 }, '2026-11-04'), true)
-  // 最後の作り直しのあとに確定日が来た（当日に作り直していれば不要）
-  assert.equal(needsRebuild(ok, '2026-12-04'), true)
-  assert.equal(needsRebuild({ ...ok, built_on: '2026-12-04' }, '2026-12-04'), false)
+  assert.equal(needsRebuild({ ...ok, built_logic: 0 }, '2026-12-01'), true)
+  // 最後の作り直しのあとに日が変わった（朝6時を過ぎた。前の日の戦の順位が決まる・確定日が来る）
+  assert.equal(needsRebuild(ok, '2026-12-02'), true)
+})
+
+test('順位で決まる称号は、開催日の翌朝6時まで付かない（先に入力した人が仮の1位で取らない）', () => {
+  // 12/19 の戦。a が先に入力して1人だけ（仮の1位）
+  const alone = [day('a', '2026-12-19', 50, { rebuys: 0 })]
+  const during = keys(computeTitles(input({ days: alone, settledBefore: '2026-12-19' })), 'a')
+  for (const k of ['win:1', 'oneshot']) assert.ok(!during.includes(k), k)
+  // 本人の入力だけで決まる称号と参加の段は、すぐ付く
+  assert.ok(during.includes('play:1'))
+  // 全員が入力し終え、翌朝6時を過ぎた（称号の日付が 12/20 になった）。本当の1位の b だけが取る
+  const all = [...alone, day('b', '2026-12-19', 80, { rebuys: 0 }), day('c', '2026-12-19', 79)]
+  const after = computeTitles(input({ days: all, settledBefore: '2026-12-20' }))
+  assert.ok(keys(after, 'b').includes('win:1') && keys(after, 'b').includes('oneshot'))
+  assert.ok(!keys(after, 'a').includes('win:1'))
+  assert.ok(keys(after, 'c').includes('so-close'))
+  assert.ok(!keys(computeTitles(input({ days: all, settledBefore: '2026-12-19' })), 'c').includes('so-close'))
+})
+
+test('称号の日付は日本時間の朝6時に変わる', () => {
+  // 2026-12-20 05:59（日本時間）＝ 12-19 20:59（UTC）
+  assert.equal(titleDayJst(new Date('2026-12-19T20:59:00Z')), '2026-12-19')
+  assert.equal(titleDayJst(new Date('2026-12-19T21:00:00Z')), '2026-12-20')
 })
 
 test('イベントの称号を優勝だけにすると、2位には準優勝が付かない', () => {

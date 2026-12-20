@@ -14,6 +14,14 @@ export function todayJst(now = new Date()): string {
   return new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
 }
 
+// 月間リングの1戦の順位が決まる時刻（日本時間。開催日の翌朝この時刻に、その日の順位で決まる称号を付ける）
+export const SETTLE_HOUR = 6
+
+// 称号の計算に使う「今日」（日本時間で SETTLE_HOUR 時に日付が変わる）。この日より前の戦は、入力がそろったものとして順位の称号を数える
+export function titleDayJst(now = new Date()): string {
+  return todayJst(new Date(now.getTime() - SETTLE_HOUR * 60 * 60 * 1000))
+}
+
 // その月の最終日（YYYY-MM-DD）
 export function lastDayOf(period: string): string {
   const [y, m] = period.split('-').map(Number)

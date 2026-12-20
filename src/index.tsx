@@ -203,7 +203,7 @@ app.onError((err, c) => {
   return c.render(<ErrorPage status={500} />, { title: 'エラー | ポーカー部' })
 })
 
-// 週1回の作り直し（月曜 日本時間 0:05）。ふだんは記録が変わったときと、月間リングの確定日のあとに作り直すので、念のための分。wrangler.toml の [triggers]
+// 週1回の作り直し（月曜 日本時間 0:05）。ふだんは記録が変わったときと、毎朝6時（日本時間）を過ぎて最初に画面が開かれたときに作り直すので、念のための分。wrangler.toml の [triggers]
 export default {
   fetch: app.fetch,
   scheduled: (_event: ScheduledController, env: AppEnv['Bindings'], ctx: ExecutionContext) => {

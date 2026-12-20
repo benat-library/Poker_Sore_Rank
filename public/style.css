@@ -463,7 +463,8 @@ input[type="date"]::-webkit-date-and-time-value, input[type="month"]::-webkit-da
   display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 8px 7px 7px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.15);
 }
-.tm-entry.mine { background: rgba(243, 199, 90, 0.2); border-color: var(--bk-gold); }
+/* 自分の札の金色は、ネームプレートを選んでいないときだけ（選んでいる人は板の色を優先する。順位の行の .rrow.mine と同じ） */
+.tm-entry.mine:not(.tt-np) { background: rgba(243, 199, 90, 0.2); border-color: var(--bk-gold); }
 .tm-entry-no {
   display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
   background: var(--paper); color: var(--primary); border: 2px dashed var(--primary); font-size: 0.72rem; font-weight: 800;

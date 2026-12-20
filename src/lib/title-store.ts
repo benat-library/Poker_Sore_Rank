@@ -7,7 +7,7 @@
 //   その変更のあとの作り直しに任せて、古い計算では上書きしない（同時に2つ動いても、書き込むのは片方だけ）
 import { PLAYER_KEY, EVENT_KEY, ENTRY_KEY } from './keys'
 import { START_CHIPS } from './rules'
-import { closedOnOf, graceEndOf, latestClosedPeriod, termClosed, termOf, termRange, todayJst } from './period'
+import { closedOnOf, graceEndOf, latestClosedPeriod, termClosed, termOf, termRange, titleDayJst, todayJst } from './period'
 import { computeTitles, needsRebuild, pickShown, usable, NO_TITLE, TITLE_LOGIC, type Title, type TitleInput, type TitleState, type RingInfo, type TermInfo } from './titles'
 
 // 次の月（YYYY-MM）
@@ -103,6 +103,7 @@ function toTitleInput(results: D1Result[], today: string): TitleInput {
     lateNight: lateNight.results as TitleInput['lateNight'],
     manual: manual.results as TitleInput['manual'],
     startChips: START_CHIPS,
+    settledBefore: today,
   }
 }
 
@@ -112,7 +113,8 @@ const stateStatement = (db: D1Database) => db.prepare('SELECT version, built_ver
 // 全員分の称号を作り直す。変わった人の行だけ書き込む
 // bump：記録が変わったあと（version を1つ増やしてから作り直す）
 // DB とのやり取りは、読み出し（version を増やす命令も同じ batch に入れる）と書き込みの2回だけ
-export async function rebuildTitles(db: D1Database, today = todayJst(), { bump = false } = {}) {
+// today：称号の計算に使う「今日」（titleDayJst。日本時間の朝6時に日付が変わる）。リングの確定と、順位が決まった戦の区切りに使う
+export async function rebuildTitles(db: D1Database, today = titleDayJst(), { bump = false } = {}) {
   const reads = await db.batch([
     ...(bump ? [db.prepare('UPDATE title_state SET version = version + 1 WHERE id = 1')] : []),
     stateStatement(db),
@@ -178,7 +180,7 @@ export async function rebuildTitles(db: D1Database, today = todayJst(), { bump =
 
 // 記録が変わったあとの作り直し（version を増やしてから作り直す）
 export async function refreshTitlesAfterWrite(db: D1Database) {
-  await rebuildTitles(db, todayJst(), { bump: true })
+  await rebuildTitles(db, titleDayJst(), { bump: true })
 }
 
 export type ShownTitle = { title: Title | null; plate: string | null }
@@ -198,8 +200,9 @@ export async function loadShownTitles(db: D1Database, schedule?: (task: Promise<
     stateStatement(db),
   ])
   const state = stateResult.results[0] as TitleState | undefined
-  // 直近の確定日（月間リングは翌月4日に確定。半期の確定も、最後の月の確定と同じ日）
-  if (state && schedule && needsRebuild(state, closedOnOf(latestClosedPeriod(today)))) schedule(rebuildTitles(db, today))
+  // 称号の「今日」（朝6時に変わる）が最後の作り直しより進んでいたら作り直す（前の日の戦の順位が決まる。確定日もここで拾う）
+  const day = titleDayJst()
+  if (state && schedule && needsRebuild(state, day)) schedule(rebuildTitles(db, day))
 
   const map = new Map<string, ShownTitle>()
   for (const row of chosen.results as { player_key: string; plate: string | null; title: string | null }[]) {
