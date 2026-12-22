@@ -919,7 +919,7 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .rr-title { grid-area: title; display: flex; align-items: center; min-width: 0; height: 18px; }
 /* 称号は6割ほどに縮める（札の中の作りはそのままで、全体を小さくする） */
 .rr-title.tt-mini > .tt-slot { zoom: .58; }
-.rrow:not(.ev-row) .rr-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+.rr-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
 .rr-rank { grid-area: rank; display: flex; justify-content: center; }
 .rr-name { grid-area: name; min-width: 0; overflow-wrap: anywhere; color: var(--nm, var(--ink)); }
 .rr-name .name-btn { color: inherit; }
@@ -1043,10 +1043,11 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .ev-row { grid-template-areas: "rank title score act" "rank name score act"; }
 .ev-row .rr-act { grid-area: act; display: flex; }
 .ev-row .rr-act:empty, .ev-head > span:last-child:empty { display: none; }
-.ev-row .rr-name { display: grid; gap: 2px; font-weight: bold; }
-.ev-row .name-btn { justify-self: start; text-align: left; }
-/* 名前の下のチップと Rebuy */
-.ev-chips { font-size: 0.75rem; font-weight: normal; color: var(--nm, var(--muted)); opacity: .85; }
+.ev-row .rr-name { font-weight: bold; }
+/* キャッシュゲームの Score と、その下のチップと Rebuy（右の列に2段で出す。名前の列を1行に保つため） */
+.ev-row .rr-score { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.ev-row .rr-score .plus, .ev-row .rr-score .minus { font-weight: bold; }
+.ev-chips { font-size: 0.72rem; font-weight: normal; color: var(--nm, var(--muted)); opacity: .85; }
 /* 編集モードで選んでいる人（チップを入れる人） */
 .ev-row.picked { box-shadow: inset 0 0 0 2px var(--gold); }
 /* 来なかった人を外す × （白い表の上でもネームプレートの上でも見える色） */
