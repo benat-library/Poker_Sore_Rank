@@ -148,15 +148,13 @@ input[type="text"], input[type="search"], input[type="date"], input[inputmode="n
 /* 削除モード（通常時は削除ボタンを隠す） */
 #delete-mode[aria-pressed="true"] { background: var(--minus); border-color: var(--minus); color: #fff; }
 
-/* 順位表 */
+/* 表（ブラインドストラクチャーの表。.table-card は順位表のカードにも使う） */
 .table-card { padding: 4px 0; overflow-x: auto; }
 .standings { width: 100%; border-collapse: collapse; }
 .standings th, .standings td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: left; }
 .standings tr:last-child td { border-bottom: none; }
 .standings th { font-size: 0.8rem; color: var(--muted); font-weight: normal; }
 .standings .col-rank { width: 3em; text-align: center; }
-.standings .col-name { overflow-wrap: anywhere; }
-.standings td.plus, .standings td.minus { font-weight: bold; }
 /* 順位（1〜3位はポーカーチップ風の丸で表示） */
 .rank-chip { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; font-weight: bold; font-variant-numeric: tabular-nums; }
 .rank-1, .rank-2, .rank-3 { border-radius: 50%; color: #fff; border: 3px dashed rgba(255, 255, 255, 0.75); }
@@ -292,7 +290,6 @@ input[type="date"]::-webkit-date-and-time-value, input[type="month"]::-webkit-da
 @media (max-width: 480px) { .sp-break { display: block; } }
 
 /* マイページの月間リング一覧 */
-.ring-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 /* マイページ：月間リングごとの順位。カードを押すと1戦ごとの表が開き、下には1戦ごとの棒グラフをいつも出す */
 .ring-games-head { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 10px; width: 100%; padding: 14px 14px 10px 16px; cursor: pointer; }
 .ring-games-head:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; border-radius: 12px; }
@@ -591,7 +588,6 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .claim-row select { flex: 1; min-width: 0; }
 
 /* 半期ランキング：自分の行を目立たせる */
-.standings tr.mine td { background: rgba(243, 199, 90, 0.18); }
 
 /* 管理者ページ */
 .admin-names { margin: 0 0 8px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; }
@@ -1064,7 +1060,6 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 
 
 /* ---- イベントの順位（月間リングの順位表と同じ行の形。称号は名前の上、ネームプレートは行の背景） ---- */
-.standings .col-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ev-head, .ev-row { grid-template-columns: 2.4em minmax(0, 1fr) auto auto; }
 .ev-row { grid-template-areas: "rank title score act" "rank name score act"; }
 .ev-row .rr-act { grid-area: act; display: flex; }

@@ -150,8 +150,6 @@
 .tt-rt-txt { font-family: "New Tegomin", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: calc(var(--h) * .38); color: var(--ink); letter-spacing: .12em; }
 .tt-rt-cream { --paper: #f3e6c8; --ink: #a81d2a; }
 .tt-rt-blue { --paper: #d6e2f0; --ink: #1d2c5a; }
-.tt-rt-gold { --paper: #ecd28a; --ink: #4a2a00; }
-.tt-rt-pink { --paper: #f4d8cf; --ink: #1f1a17; }
 .tt-rt-gray { --paper: #e4e1da; --ink: #2a2a2a; }
 /* ロイヤルフラッシュ：黒い紙に金の箔押し。本体の右に 10・J・Q・K・A のトランプの扇 */
 .tt-rt-royal { --paper: #17121c; --ink: #e8c45a; }
@@ -166,7 +164,6 @@
   background: #fbf6e8; border: 1px solid #e8c45a; transform-origin: 50% 130%; font: normal 700 calc(var(--h) * .17)/1 "Cinzel", Georgia, serif; color: #c4001a; }
 .tt-rt-fan i:nth-child(1) { transform: rotate(-30deg); } .tt-rt-fan i:nth-child(2) { transform: rotate(-15deg); }
 .tt-rt-fan i:nth-child(4) { transform: rotate(15deg); } .tt-rt-fan i:nth-child(5) { transform: rotate(30deg); }
-.tt-rt-mint { --paper: #dcebd6; --ink: #1f5a37; --rot: 1.5deg; }
 
 /* ========== ドット絵（ネタ枠） ========== */
 .tt-rp { --u: 3px; display: inline-flex; padding: var(--u); background: #000;
@@ -200,8 +197,6 @@
 
 /* 大会の称号（チケット）：紙とインクの色、柄 */
 .tt-rt-navy { --paper: #1f2d5c; --ink: #f3dc96; }
-.tt-rt-red { --paper: #8f1424; --ink: #f6e2a8; }
-.tt-rt-black { --paper: #1f1d22; --ink: #e8c45a; }
 .tt-rt-sakura { --paper: #fbe4ea; --ink: #9b2c4f; }
 .tt-rt-hanabi { --paper: #141d3d; --ink: #f3cf62; }
 .tt-rt-momiji { --paper: #f6dcc3; --ink: #8a2a0a; }
@@ -214,7 +209,7 @@
 .tt-rt-p-yuki .tt-rt-in { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2728%27%20height%3D%2728%27%20viewBox%3D%270%200%2028%2028%27%3E%3Cg%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%27.7%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20transform%3D%27translate%2814%2014%29%27%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%280%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%2860%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%28120%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%28180%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%28240%29%27/%3E%3Cline%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%27-7%27%20transform%3D%27rotate%28300%29%27/%3E%3C/g%3E%3C/svg%3E") 0 0 / 28px 28px, var(--paper); }
 /* 柄の上でも文字が読めるよう、文字のまわりを紙の色でふちどる */
 [class*="tt-rt-p-"] .tt-rt-txt, [class*="tt-rt-p-"] .tt-rt-y, [class*="tt-rt-p-"] .tt-rt-m { text-shadow: 0 0 2px var(--paper), 0 0 4px var(--paper), 0 0 7px var(--paper); }
-.tt-rt-hanabi .tt-rt-stub, .tt-rt-navy .tt-rt-stub, .tt-rt-red .tt-rt-stub, .tt-rt-black .tt-rt-stub { border-right-color: rgba(255,255,255,.4); }
+.tt-rt-hanabi .tt-rt-stub, .tt-rt-navy .tt-rt-stub { border-right-color: rgba(255,255,255,.4); }
 
 /* 1on1 の対戦チケット。赤と黒の斜めの切り替え（大会画面と同じ）、右に VS の印 */
 .tt-rv { --h: 46px; --c1: #b0001a; --c2: #161616; --vs: #f3cf62; display: inline-flex; height: var(--h); max-width: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
