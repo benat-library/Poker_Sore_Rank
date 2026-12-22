@@ -268,15 +268,18 @@
   }
 
   // 名前の上に称号を重ねた要素（一覧で使う。称号がなければ名前だけ）
+  // 称号の段は、称号がない人にもとる（称号の有無で札の高さが変わらないように。順位表の行と同じ 0.58 倍の大きさ）
   function who(name, title, nameClass) {
     const nameEl = document.createElement('span');
     nameEl.className = nameClass;
     nameEl.textContent = name;
+    const slot = document.createElement('span');
+    slot.className = 'tt-who-title tt-small tt-mini';
     const b = badge(title);
-    if (!b) return nameEl;
+    if (b) slot.append(b);
     const box = document.createElement('span');
-    box.className = 'tt-who tt-small';
-    box.append(b, nameEl);
+    box.className = 'tt-who';
+    box.append(slot, nameEl);
     return box;
   }
 

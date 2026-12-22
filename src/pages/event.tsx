@@ -122,7 +122,7 @@ export const EventPage = ({ id }: { id: number }) => (
           </Help>
         </span>
       </h2>
-      <div class="card table-card">
+      <div class="card table-card rank-card">
         <div class="rank-list" role="table" aria-label="暫定の順位">
           <div class="rank-head ev-head" role="row">
             <span role="columnheader">順位</span>
@@ -179,7 +179,7 @@ export const EventPage = ({ id }: { id: number }) => (
     {/* 順位（開催中は飛んだ人、終了後は全員） */}
     <section id="places-section" hidden>
       <h2>順位</h2>
-      <div class="card table-card">
+      <div class="card table-card rank-card">
         <div class="rank-list" role="table" aria-label="順位">
           <div id="places-body" class="rank-rows"></div>
         </div>

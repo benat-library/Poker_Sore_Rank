@@ -14,7 +14,7 @@ export const RankingPage = ({ id }: { id: number }) => (
     <div id="notice" class="notice" hidden></div>
 
     <h2>順位表</h2>
-    <div class="card table-card">
+    <div class="card table-card rank-card">
       {/* 順位表（行は ranking.js・half.js が common.js の standingRow で作る）。称号は名前の上、ネームプレートは行の背景 */}
       <div class="rank-list" role="table" aria-label="順位表">
         <div class="rank-head" role="row">
