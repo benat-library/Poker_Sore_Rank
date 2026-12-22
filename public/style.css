@@ -811,6 +811,11 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 /* イベント・トーナメントの参加者は、名前が切れないよう縦一列に並べる */
 .entries-vertical { grid-template-columns: 1fr; gap: 6px; }
 .entries-vertical .tm-entry { border-radius: 12px; padding: 7px 10px 7px 8px; }
+/* ネームプレートを選んでいない人は白い札（順位表の札と同じ。緑のネームプレートと見分けるため） */
+.entries-vertical .tm-entry:not(.tt-np) { background: var(--paper); border-color: transparent; color: var(--ink); }
+.entries-vertical .tm-entry:not(.tt-np) .ev-bust-btn { color: var(--ink); }
+.entries-vertical .tm-entry:not(.tt-np) .tm-entry-remove { background: rgba(0, 0, 0, 0.08); color: var(--ink-sub); }
+.entries-vertical .tm-entry.mine:not(.tt-np) { background: #fdf3d6; border-color: var(--bk-gold); }
 .entries-vertical .tm-entry-name { white-space: normal; overflow: visible; overflow-wrap: anywhere; font-size: 1rem; }
 .entries-vertical.ev-remaining .tm-entry { padding: 0; }
 .entries-vertical .ev-bust-btn { border-radius: 12px; min-height: 48px; }
@@ -913,7 +918,10 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .rank-head { padding: 10px 8px 8px; font-size: 0.8rem; color: var(--muted); border-bottom: 1px solid var(--line); }
 .rank-head > span:first-child { text-align: center; }
 .rank-rows { display: grid; }
-.rrow { grid-template-areas: "rank title score days" "rank name score days"; row-gap: 1px; padding: 7px 8px; }
+.rrow { grid-template-areas: "rank title score days" "rank name score days"; grid-template-rows: 18px 1.35em; row-gap: 1px; padding: 7px 8px; }
+/* 称号がない人：称号の段を消して、名前を2段ぶんの真ん中に置く（段の高さは固定なので、行の高さは変わらない） */
+.rrow.no-title .rr-title { display: none; }
+.rrow.no-title .rr-name { grid-row: 1 / 3; align-self: center; }
 .rrow:not(.tt-np) + .rrow:not(.tt-np) { border-top: 1px solid var(--line); }
 .rrow.mine:not(.tt-np) { background: rgba(243, 199, 90, 0.18); }
 .rr-title { grid-area: title; display: flex; align-items: center; min-width: 0; height: 18px; }
@@ -932,17 +940,16 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .rrow.tt-np .rr-score.plus { color: var(--plus); }
 .rrow.tt-np .rr-score.minus { color: var(--minus); }
 
-/* 順位表をフェルトの上に出す形（月間リング・半期・イベントの順位）。白いカードを使わず、1人ずつ角丸の札にする（参加者一覧の札と同じ見た目）
-   ネームプレートを選んでいない人は、半透明の札に白い文字。選んでいる人は、その色の板（角は丸める） */
+/* 順位表をフェルトの上に出す形（月間リング・半期・イベントの順位）。1つの白いカードにまとめず、1人ずつ角丸の札にする（参加者一覧の札と同じ形）
+   ネームプレートを選んでいない人は白い札（緑のネームプレートと見分けるため）。選んでいる人は、その色の板（角は丸める） */
 .rank-card { background: none; box-shadow: none; padding: 0; color: var(--on-felt); }
 .rank-card .rank-list { padding: 0; }
 .rank-card .rank-head { color: var(--on-felt-muted); border-bottom: none; padding: 0 9px 6px; }
 .rank-card .rank-rows { gap: 6px; }
-.rank-card .rrow { border-radius: 12px; margin: 0; border: 1px solid rgba(255, 255, 255, 0.15); }
-.rank-card .rrow:not(.tt-np) { background: rgba(255, 255, 255, 0.1); --nm: var(--on-felt); --plus: var(--plus-on-felt); --minus: var(--minus-on-felt); }
-.rank-card .rrow:not(.tt-np) + .rrow:not(.tt-np) { border-top: 1px solid rgba(255, 255, 255, 0.15); }
-.rank-card .rrow.mine:not(.tt-np) { background: rgba(243, 199, 90, 0.2); border-color: var(--bk-gold); }
-.rank-card .rrow.tt-np { border-color: transparent; }
+.rank-card .rrow { border-radius: 12px; margin: 0; border: 1px solid transparent; }
+.rank-card .rrow:not(.tt-np) { background: var(--paper); color: var(--ink); }
+.rank-card .rrow:not(.tt-np) + .rrow:not(.tt-np) { border-top: 1px solid transparent; }
+.rank-card .rrow.mine:not(.tt-np) { background: #fdf3d6; border-color: var(--bk-gold); }
 .rank-card .rrow.tt-np-cut { clip-path: none; }
 .rank-card .empty-note { color: var(--on-felt-muted); }
 
@@ -970,8 +977,10 @@ body[data-edit="1"] main { padding-bottom: 72px; }
 .tt-plate[aria-pressed="true"] { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 /* 参加者の札の、名前の上の称号（イベント・1on1 の参加者一覧）
-   称号の段は順位表の行（.rr-title）と同じ高さ・同じ 0.58 倍。称号がない人も段をとるので、札の高さがそろう */
-.tt-who { display: grid; justify-items: start; row-gap: 1px; flex: 1; min-width: 0; }
+   称号の段は順位表の行（.rr-title）と同じ高さ・同じ 0.58 倍 */
+.tt-who { display: grid; justify-items: start; align-content: center; row-gap: 1px; flex: 1; min-width: 0; }
+/* 縦に並ぶ札は、称号がない人も称号の段＋名前の高さをとる（名前は上下の真ん中） */
+.entries-vertical .tt-who { min-height: calc(19px + 1.35rem); }
 .tt-who > .tm-entry-name { width: 100%; line-height: 1.35; }
 .tt-who-title { display: flex; align-items: center; min-width: 0; height: 18px; }
 .tt-who-title.tt-mini > .tt-slot { zoom: .58; }

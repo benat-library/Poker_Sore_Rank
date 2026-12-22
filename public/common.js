@@ -456,8 +456,9 @@ async function confirmLinkedUser(name) {
 function standingRow(row, rank, nameNode, mine) {
   const plate = window.Titles ? Titles.plateClass(row.plate) : '';
   const badge = window.Titles ? Titles.badge(row.title) : null;
-  return el('div', { class: ['rrow', plate, plate ? 'tt-np-cut' : '', mine ? 'mine' : ''].filter(Boolean).join(' '), role: 'row' },
-    el('div', { class: 'rr-title tt-small tt-mini' }, badge), // 称号がなくても段はとる（行の高さをそろえる）
+  // 称号がない人は no-title（名前を行の上下の真ん中に置く。行の高さは同じ）
+  return el('div', { class: ['rrow', plate, plate ? 'tt-np-cut' : '', mine ? 'mine' : '', badge ? '' : 'no-title'].filter(Boolean).join(' '), role: 'row' },
+    el('div', { class: 'rr-title tt-small tt-mini' }, badge),
     el('span', { class: 'rr-rank', role: 'cell' }, el('span', { class: rank <= 3 ? `rank-chip rank-${rank}` : 'rank-chip' }, rank)),
     el('span', { class: 'rr-name', role: 'cell' }, nameNode),
     el('span', { class: `rr-num rr-score ${amountClass(row.total)}`, role: 'cell' }, formatAmount(row.total)),
